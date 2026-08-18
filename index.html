@@ -267,7 +267,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 //  🔴 HG WEATHER - SUA CHAVE JÁ ESTÁ AQUI! 🔴
 // ================================================================
 const HG_WEATHER_KEY = 'fe343c06';
-const WEATHER_CITY = 'Maitinga,SP'; // Altere para sua cidade
+const WEATHER_CITY = 'Maitinga,SP';
 
 // ================================================================
 //  INICIALIZAR SUPABASE
@@ -370,7 +370,6 @@ function generateId() {
 //  🌤️ CLIMA REAL - HG WEATHER
 // ================================================================
 async function getRealWeather(dateStr) {
-    // Verifica cache
     if (weatherCache[dateStr]) {
         return weatherCache[dateStr];
     }
@@ -388,7 +387,6 @@ async function getRealWeather(dateStr) {
             throw new Error('Cidade não encontrada');
         }
 
-        // Mapeia a condição para emoji
         const condition = data.results.condition;
         const weatherMap = {
             'clear_day': '☀️',
@@ -403,14 +401,11 @@ async function getRealWeather(dateStr) {
         };
 
         const icon = weatherMap[condition] || '🌤️';
-        
-        // Salva em cache
         weatherCache[dateStr] = icon;
         return icon;
         
     } catch (error) {
         console.error('Erro ao buscar clima:', error);
-        // Fallback aleatório
         const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
         return fallback[Math.floor(Math.random() * fallback.length)];
     }
@@ -1534,17 +1529,11 @@ function showNotification(msg, type) {
 //  INICIALIZAÇÃO
 // ================================================================
 document.addEventListener('DOMContentLoaded', async function() {
-    // ===== VERIFICAR SESSÃO =====
     const isLoggedIn = await checkSession();
-
-    // ===== CARREGAR DADOS =====
     await loadData();
-
-    // ===== ATUALIZAR DISPLAYS =====
     updateCostsDisplay();
     updateRulesDisplay();
 
-    // ===== INICIALIZAR CALENDÁRIO =====
     const calendarEl = document.getElementById('calendar');
 
     calendar = new FullCalendar.Calendar(calendarEl, {
@@ -1580,7 +1569,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             }
 
-            // ===== 🌤️ CLIMA REAL - HG WEATHER =====
             if (dayNumber && !dayNumber.querySelector('.weather-icon')) {
                 const dateKey = dateStr;
                 const existingWeather = dayNumber.querySelector('.weather-icon');
@@ -1617,15 +1605,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     calendar.render();
     updateMonthDisplay(calendar.getDate());
-
-    // ===== GALERIA =====
     buildGallery();
-
-    // ===== RESERVAS =====
     renderBookings();
     updateSummary();
 
-    // ===== EVENT LISTENERS =====
     document.getElementById('prev-month').addEventListener('click', () => calendar.prev());
     document.getElementById('next-month').addEventListener('click', () => calendar.next());
     document.getElementById('today').addEventListener('click', () => calendar.today());
@@ -1673,7 +1656,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
 
     console.log('✅ Sistema inicializado!');
-    console.log('📊 Dados:', { costs, rules: rules.length, bookings: bookings.length, gallery: galleryItems.length, holidays: holidays.length });
     console.log('🌤️ Clima: HG Weather integrado!');
     console.log('🔑 Chave HG: fe343c06');
 });
