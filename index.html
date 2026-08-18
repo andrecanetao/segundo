@@ -3,11 +3,10 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Aluguel de Apartamento - Sistema Completo</title>
+    <title>Aluguel de Apartamento</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
         body{background:linear-gradient(145deg,#f0f7ff,#d9e2f0);min-height:100vh;padding:20px;color:#1e293b}
@@ -104,8 +103,6 @@
         .selection-info{display:flex;flex-wrap:wrap;gap:12px;background:#f1f5f9;padding:16px;border-radius:12px;margin-bottom:16px}
         .selection-info span{font-weight:600}
         .weather-icon{font-size:0.7rem;margin-left:4px}
-        .loading-overlay{display:flex;justify-content:center;align-items:center;min-height:300px;font-size:1.1rem;color:#475569}
-        .loading-overlay i{margin-right:12px;font-size:1.8rem;color:#0b6b8a}
         .status-badge{padding:2px 10px;border-radius:20px;font-size:0.75rem;font-weight:600}
         .status-badge.pending{background:#fef3c7;color:#b45309}
         .status-badge.confirmed{background:#dcfce7;color:#15803d}
@@ -126,14 +123,13 @@
         </div>
         <div class="owner-login" id="owner-login-container">
             <div class="owner-login-form" id="login-form">
-                <input type="email" id="owner-email" placeholder="Email" />
                 <input type="password" id="owner-password" placeholder="Senha" />
                 <button id="btn-owner-login"><i class="fas fa-lock"></i> Entrar</button>
-                <button id="btn-register" style="background:#6b7280;padding:8px 14px;font-size:0.85rem">Cadastrar</button>
+                <button id="btn-reset-password" style="background:#6b7280;padding:8px 14px;font-size:0.85rem">Resetar</button>
             </div>
             <div class="owner-logged-in" id="logged-in-info" style="display:none;">
                 <i class="fas fa-user-shield"></i>
-                <span id="owner-email-display"></span>
+                <span>Proprietário</span>
                 <button id="btn-owner-logout" class="btn-cancel">Sair</button>
             </div>
         </div>
@@ -225,7 +221,6 @@
             <button class="btn btn-secondary" id="btn-edit-costs"><i class="fas fa-edit"></i> Custos</button>
             <button class="btn btn-secondary" id="btn-manage-rules"><i class="fas fa-file-contract"></i> Regras</button>
             <button class="btn btn-secondary" id="btn-manage-gallery"><i class="fas fa-photo-video"></i> Galeria</button>
-            <button class="btn btn-secondary" id="btn-manage-holidays" style="background:#fef3c7;border:1px solid #f59e0b"><i class="fas fa-calendar-day"></i> Feriados</button>
             <button class="btn btn-secondary" id="btn-change-password"><i class="fas fa-key"></i> Senha</button>
         </div>
         <div id="owner-content">
@@ -258,27 +253,14 @@
 
 <script>
 // ================================================================
-//  🔴 SUPABASE CONFIG - COM SUAS CHAVES 🔴
+//  VERSÃO 100% OFFLINE - NÃO DEPENDE DE SUPABASE
 // ================================================================
-const SUPABASE_URL = 'https://xunrfzzeqsizezuxgesg.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1bnJmenplcXNpemV6dXhnZXNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NzYxNTEsImV4cCI6MjEwMjU1MjE1MX0.VI-EkDFMWy-RAVXiJ4GjsgwbhnAK0R6R6RjBf2gsBr4';
 
 // ================================================================
-//  🔴 HG WEATHER - SUA CHAVE JÁ ESTÁ AQUI! 🔴
+//  DADOS
 // ================================================================
-const HG_WEATHER_KEY = 'fe343c06';
-const WEATHER_CITY = 'Maitinga,SP';
-
-// ================================================================
-//  INICIALIZAR SUPABASE
-// ================================================================
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-// ================================================================
-//  DADOS PADRÃO (fallback caso o Supabase esteja offline)
-// ================================================================
-const DEFAULT_COSTS = { daily: 350, cleaning: 150, service: 80, internet: 30, holiday: 400 };
-const DEFAULT_RULES = [
+let costs = { daily: 350, cleaning: 150, service: 80, internet: 30, holiday: 400 };
+let rules = [
     "Check-in a partir das 15h00",
     "Check-out até as 11h00",
     "Máximo de 6 hóspedes",
@@ -288,58 +270,38 @@ const DEFAULT_RULES = [
     "Manter o imóvel limpo",
     "Documentação obrigatória"
 ];
-const DEFAULT_GALLERY = [
+let bookings = [];
+let galleryItems = [
     { type: 'image', url: 'https://images.unsplash.com/photo-1571508601166-21f16e2e64b6?w=600' },
     { type: 'image', url: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600' },
     { type: 'image', url: 'https://images.unsplash.com/photo-1493857671505-72967e2e2760?w=600' }
 ];
-const DEFAULT_HOLIDAYS = [
-    { date: '2025-01-01', name: 'Ano Novo' },
-    { date: '2025-03-04', name: 'Carnaval' },
-    { date: '2025-04-18', name: 'Sexta-feira Santa' },
-    { date: '2025-04-21', name: 'Tiradentes' },
-    { date: '2025-05-01', name: 'Dia do Trabalho' },
-    { date: '2025-06-19', name: 'Corpus Christi' },
-    { date: '2025-09-07', name: 'Independência' },
-    { date: '2025-10-12', name: 'Nossa Senhora Aparecida' },
-    { date: '2025-11-02', name: 'Finados' },
-    { date: '2025-11-15', name: 'Proclamação da República' },
-    { date: '2025-11-20', name: 'Consciência Negra' },
-    { date: '2025-12-25', name: 'Natal' },
-    { date: '2026-01-01', name: 'Ano Novo' },
-    { date: '2026-02-16', name: 'Carnaval' },
-    { date: '2026-04-03', name: 'Sexta-feira Santa' },
-    { date: '2026-04-21', name: 'Tiradentes' },
-    { date: '2026-05-01', name: 'Dia do Trabalho' },
-    { date: '2026-06-04', name: 'Corpus Christi' },
-    { date: '2026-09-07', name: 'Independência' },
-    { date: '2026-10-12', name: 'Nossa Senhora Aparecida' },
-    { date: '2026-11-02', name: 'Finados' },
-    { date: '2026-11-15', name: 'Proclamação da República' },
-    { date: '2026-11-20', name: 'Consciência Negra' },
-    { date: '2026-12-25', name: 'Natal' }
-];
-
-// ================================================================
-//  DADOS GLOBAIS (inicializados com valores padrão)
-// ================================================================
-let costs = { ...DEFAULT_COSTS };
-let rules = [...DEFAULT_RULES];
-let bookings = [];
-let galleryItems = [...DEFAULT_GALLERY];
-let holidays = [...DEFAULT_HOLIDAYS];
-let weatherCache = {};
+let holidays = [];
+let ownerPasswordHash = '7110eda4d09e062aa5e4a390b0a572ac0d2c0220'; // senha 1234
 
 let checkinDate = null;
 let checkoutDate = null;
 let calendar = null;
 let slideIndex = 0;
 let slideTimer = null;
-let dataLoaded = false;
 
 // ================================================================
-//  FUNÇÕES DE FORMATAÇÃO
+//  UTILITÁRIOS
 // ================================================================
+function simpleHash(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h) + str.charCodeAt(i);
+        h |= 0;
+    }
+    return h.toString(16);
+}
+
+function escapeHtml(str) {
+    const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'};
+    return String(str).replace(/[&<>"']/g, c => map[c]);
+}
+
 function formatCurrency(value) {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 }
@@ -384,49 +346,9 @@ function generateId() {
     return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
 }
 
-// ================================================================
-//  🌤️ CLIMA REAL - HG WEATHER (com fallback)
-// ================================================================
-async function getRealWeather(dateStr) {
-    if (weatherCache[dateStr]) {
-        return weatherCache[dateStr];
-    }
-
-    try {
-        const response = await fetch(
-            `https://api.hgbrasil.com/weather?key=${HG_WEATHER_KEY}&city_name=${encodeURIComponent(WEATHER_CITY)}`
-        );
-        
-        if (!response.ok) throw new Error('Erro na API HG Weather');
-        
-        const data = await response.json();
-        
-        if (data.by === 'default') {
-            throw new Error('Cidade não encontrada');
-        }
-
-        const condition = data.results.condition;
-        const weatherMap = {
-            'clear_day': '☀️',
-            'clear_night': '🌙',
-            'cloud': '⛅',
-            'cloudly_day': '⛅',
-            'cloudly_night': '☁️',
-            'rain': '🌧️',
-            'storm': '⛈️',
-            'snow': '❄️',
-            'fog': '🌫️'
-        };
-
-        const icon = weatherMap[condition] || '🌤️';
-        weatherCache[dateStr] = icon;
-        return icon;
-        
-    } catch (error) {
-        console.error('Erro ao buscar clima:', error);
-        const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
-        return fallback[Math.floor(Math.random() * fallback.length)];
-    }
+function getWeatherIcon() {
+    const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
+    return fallback[Math.floor(Math.random() * fallback.length)];
 }
 
 // ================================================================
@@ -544,84 +466,65 @@ function hasBlockedInRange(startStr, endStr) {
 }
 
 // ================================================================
-//  FUNÇÕES SUPABASE (com fallback)
+//  CARREGAR / SALVAR LOCAL
 // ================================================================
-async function loadData() {
+function loadData() {
     try {
-        // Carregar configurações
-        const { data: configData, error: configError } = await supabase
-            .from('config')
-            .select('*')
-            .limit(1);
-
-        if (!configError && configData && configData.length > 0) {
-            costs = configData[0].costs || DEFAULT_COSTS;
-            rules = configData[0].rules || DEFAULT_RULES;
+        const saved = localStorage.getItem('apartmentData');
+        if (saved) {
+            const data = JSON.parse(saved);
+            costs = data.costs || costs;
+            rules = data.rules || rules;
+            bookings = data.bookings || [];
+            galleryItems = data.galleryItems || galleryItems;
+            holidays = data.holidays || holidays;
+            if (data.ownerPasswordHash) ownerPasswordHash = data.ownerPasswordHash;
         }
-
-        // Carregar galeria
-        const { data: galleryData, error: galleryError } = await supabase
-            .from('gallery')
-            .select('*')
-            .order('created_at', { ascending: true });
-
-        if (!galleryError && galleryData && galleryData.length > 0) {
-            galleryItems = galleryData;
+        // Feriados padrão se não tiver
+        if (holidays.length === 0) {
+            const year = new Date().getFullYear();
+            const nextYear = year + 1;
+            const dates = [
+                `${year}-01-01`, `${nextYear}-01-01`,
+                `${year}-02-16`, `${nextYear}-02-16`,
+                `${year}-02-17`, `${nextYear}-02-17`,
+                `${year}-04-03`, `${nextYear}-04-03`,
+                `${year}-04-21`, `${nextYear}-04-21`,
+                `${year}-05-01`, `${nextYear}-05-01`,
+                `${year}-06-04`, `${nextYear}-06-04`,
+                `${year}-09-07`, `${nextYear}-09-07`,
+                `${year}-10-12`, `${nextYear}-10-12`,
+                `${year}-11-02`, `${nextYear}-11-02`,
+                `${year}-11-15`, `${nextYear}-11-15`,
+                `${year}-12-25`, `${nextYear}-12-25`
+            ];
+            const names = ['Ano Novo','Ano Novo','Carnaval','Carnaval','Carnaval','Carnaval',
+                'Sexta-feira Santa','Sexta-feira Santa','Tiradentes','Tiradentes',
+                'Dia do Trabalho','Dia do Trabalho','Corpus Christi','Corpus Christi',
+                'Independência','Independência','Nossa Senhora Aparecida','Nossa Senhora Aparecida',
+                'Finados','Finados','Proclamação da República','Proclamação da República',
+                'Natal','Natal'];
+            dates.forEach((d,i) => {
+                if (!holidays.some(h => h.date === d)) {
+                    holidays.push({ date: d, name: names[i] });
+                }
+            });
+            saveData();
         }
+    } catch(e) { console.error('Erro ao carregar:', e); }
+}
 
-        // Carregar feriados
-        const { data: holidaysData, error: holidaysError } = await supabase
-            .from('holidays')
-            .select('*')
-            .order('date', { ascending: true });
-
-        if (!holidaysError && holidaysData && holidaysData.length > 0) {
-            holidays = holidaysData;
-        }
-
-        // Carregar reservas (só se estiver logado)
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-            const { data: bookingsData, error: bookingsError } = await supabase
-                .from('bookings')
-                .select('*')
-                .order('created_at', { ascending: false });
-
-            if (!bookingsError && bookingsData) {
-                bookings = bookingsData;
-            }
-        }
-
-        dataLoaded = true;
-        console.log('✅ Dados carregados!');
-        return true;
-    } catch (error) {
-        console.error('❌ Erro ao carregar dados:', error);
-        // Mantém os dados padrão
-        return false;
-    }
+function saveData() {
+    try {
+        localStorage.setItem('apartmentData', JSON.stringify({
+            costs, rules, bookings, galleryItems, holidays, ownerPasswordHash
+        }));
+    } catch(e) { console.error('Erro ao salvar:', e); }
 }
 
 // ================================================================
-//  FUNÇÕES DE EXIBIÇÃO
+//  RENDER BOOKINGS
 // ================================================================
-function updateCostsDisplay() {
-    document.getElementById('cost-daily').textContent = formatCurrency(costs.daily || 350);
-    document.getElementById('cost-holiday').textContent = formatCurrency(costs.holiday || 400);
-    document.getElementById('cost-cleaning').textContent = formatCurrency(costs.cleaning || 150);
-    document.getElementById('cost-internet').textContent = formatCurrency(costs.internet || 30);
-}
-
-function updateRulesDisplay() {
-    const container = document.getElementById('rules-content-display');
-    if (!container) return;
-    if (!rules || rules.length === 0) {
-        container.innerHTML = '<p style="color:#94a3b8;">Nenhuma regra definida.</p>';
-        return;
-    }
-    container.innerHTML = '<ul>' + rules.map(r => `<li>${r}</li>`).join('') + '</ul>';
-}
-
 function renderBookings() {
     const container = document.getElementById('bookings-list');
     if (!container) return;
@@ -635,17 +538,17 @@ function renderBookings() {
     container.innerHTML = sorted.map(b => `
         <div class="booking-item">
             <div>
-                <strong>${b.guestName || b.guest_name || ''}</strong> - ${(b.dates || []).length} diária(s)<br>
-                <small>${formatDateDisplay((b.dates || [])[0])} → ${formatDateDisplay((b.dates || [])[(b.dates || []).length-1])}</small><br>
+                <strong>${escapeHtml(b.guestName || b.guest_name || '')}</strong> - ${(b.dates || []).length} diária(s)<br>
+                <small>${escapeHtml(formatDateDisplay((b.dates || [])[0]))} → ${escapeHtml(formatDateDisplay((b.dates || [])[(b.dates || []).length-1]))}</small><br>
                 <span class="status-badge ${b.status || 'pending'}">${(b.status || 'pending').toUpperCase()}</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
                 ${b.status === 'pending' ? `
-                    <button class="btn btn-success" style="padding:6px 16px;" onclick="confirmBooking('${b.id}')"><i class="fas fa-check"></i> Confirmar</button>
-                    <button class="btn btn-cancel" style="padding:6px 16px;" onclick="cancelBooking('${b.id}')"><i class="fas fa-times"></i> Cancelar</button>
+                    <button class="btn btn-success" style="padding:6px 16px;" onclick="confirmBooking('${escapeHtml(b.id)}')"><i class="fas fa-check"></i> Confirmar</button>
+                    <button class="btn btn-cancel" style="padding:6px 16px;" onclick="cancelBooking('${escapeHtml(b.id)}')"><i class="fas fa-times"></i> Cancelar</button>
                 ` : ''}
                 ${b.status === 'confirmed' ? `
-                    <button class="btn btn-cancel" style="padding:6px 16px;" onclick="cancelBooking('${b.id}')"><i class="fas fa-times"></i> Cancelar</button>
+                    <button class="btn btn-cancel" style="padding:6px 16px;" onclick="cancelBooking('${escapeHtml(b.id)}')"><i class="fas fa-times"></i> Cancelar</button>
                 ` : ''}
             </div>
         </div>
@@ -674,6 +577,7 @@ window.confirmBooking = function(id) {
     }
 
     b.status = 'confirmed';
+    saveData();
     renderBookings();
     updateCalendarEvents();
     showNotification('Reserva confirmada!', 'success');
@@ -685,6 +589,7 @@ window.cancelBooking = function(id) {
     if (b.status === 'confirmed' && !confirm('Cancelar reserva confirmada?')) return;
 
     b.status = 'canceled';
+    saveData();
     renderBookings();
     updateCalendarEvents();
     showNotification('Reserva cancelada.', 'success');
@@ -898,9 +803,7 @@ function buildGallery() {
     const slides = container.querySelectorAll('.gallery-slide');
     slides.forEach(s => s.remove());
 
-    const items = galleryItems && galleryItems.length > 0 ? galleryItems : DEFAULT_GALLERY;
-
-    if (!items || items.length === 0) {
+    if (!galleryItems || galleryItems.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'gallery-slide active';
         empty.innerHTML = '<p style="color:#94a3b8;">Nenhuma mídia</p>';
@@ -911,22 +814,22 @@ function buildGallery() {
     }
 
     const prevBtn = container.querySelector('.gallery-btn.prev');
-    items.forEach((item, i) => {
+    galleryItems.forEach((item, i) => {
         const slide = document.createElement('div');
         slide.className = 'gallery-slide' + (i === 0 ? ' active' : '');
         if (item.type === 'image') {
-            slide.style.backgroundImage = `url('${item.url}')`;
+            slide.style.backgroundImage = `url('${escapeHtml(item.url)}')`;
             slide.style.backgroundSize = 'cover';
             slide.style.backgroundPosition = 'center';
         } else {
-            slide.innerHTML = `<iframe src="${item.url}" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>`;
+            slide.innerHTML = `<iframe src="${escapeHtml(item.url)}" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>`;
         }
         container.insertBefore(slide, prevBtn);
     });
 
     const dotsContainer = document.getElementById('gallery-dots');
     dotsContainer.innerHTML = '';
-    items.forEach((_, i) => {
+    galleryItems.forEach((_, i) => {
         const dot = document.createElement('div');
         dot.className = 'gallery-dot' + (i === 0 ? ' active' : '');
         dot.addEventListener('click', () => goToSlide(i));
@@ -951,114 +854,53 @@ function goToSlide(index) {
 
 function startSlideshow() {
     if (slideTimer) clearInterval(slideTimer);
-    const items = galleryItems && galleryItems.length > 0 ? galleryItems : DEFAULT_GALLERY;
-    if (items && items.length > 1) {
+    if (galleryItems && galleryItems.length > 1) {
         slideTimer = setInterval(() => { goToSlide(slideIndex + 1); }, 5000);
     }
 }
 
 // ================================================================
-//  AUTH - SUPABASE
+//  PAINEL DO PROPRIETÁRIO
 // ================================================================
-async function handleOwnerLogin() {
-    const email = document.getElementById('owner-email').value.trim();
-    const password = document.getElementById('owner-password').value;
-
-    if (!email || !password) {
-        showNotification('Preencha email e senha.', 'error');
-        return;
-    }
-
-    try {
-        const { data, error } = await supabase.auth.signInWithPassword({
-            email: email,
-            password: password
-        });
-
-        if (error) throw error;
-
-        document.getElementById('owner-email-display').textContent = data.user.email;
+function handleOwnerLogin() {
+    const pwd = document.getElementById('owner-password').value;
+    if (simpleHash(pwd) === ownerPasswordHash) {
         document.getElementById('login-form').style.display = 'none';
         document.getElementById('logged-in-info').style.display = 'flex';
         document.getElementById('owner-panel').style.display = 'block';
-        
-        // Recarrega dados
-        await loadData();
         renderBookings();
-        updateCalendarEvents();
-        updateCostsDisplay();
-        updateRulesDisplay();
-        buildGallery();
-        
-        showNotification('Logado com sucesso!', 'success');
-    } catch (error) {
-        showNotification(error.message, 'error');
+        showNotification('Painel aberto!', 'success');
+    } else {
+        showNotification('Senha incorreta', 'error');
+        document.getElementById('owner-password').value = '';
     }
 }
 
-async function handleRegister() {
-    const email = document.getElementById('owner-email').value.trim();
-    const password = document.getElementById('owner-password').value;
-
-    if (!email || !password || password.length < 6) {
-        showNotification('Email e senha (mínimo 6 caracteres) são obrigatórios.', 'error');
-        return;
-    }
-
-    try {
-        const { data, error } = await supabase.auth.signUp({
-            email: email,
-            password: password
-        });
-
-        if (error) throw error;
-
-        showNotification('Cadastro realizado! Verifique seu email para confirmar.', 'success');
-    } catch (error) {
-        showNotification(error.message, 'error');
-    }
+function handleOwnerLogout() {
+    document.getElementById('login-form').style.display = 'flex';
+    document.getElementById('logged-in-info').style.display = 'none';
+    document.getElementById('owner-panel').style.display = 'none';
+    document.getElementById('owner-password').value = '';
+    document.getElementById('owner-content').innerHTML = '<h3>Reservas</h3><div class="bookings-list" id="bookings-list"></div>';
+    renderBookings();
+    showNotification('Desconectado.', 'success');
 }
 
-async function handleOwnerLogout() {
-    try {
-        await supabase.auth.signOut();
-        document.getElementById('login-form').style.display = 'flex';
-        document.getElementById('logged-in-info').style.display = 'none';
-        document.getElementById('owner-panel').style.display = 'none';
-        bookings = [];
-        renderBookings();
-        updateCalendarEvents();
-        showNotification('Deslogado.', 'success');
-    } catch (error) {
-        showNotification(error.message, 'error');
-    }
+function resetPassword() {
+    ownerPasswordHash = simpleHash('1234');
+    saveData();
+    showNotification('Senha resetada para 1234!', 'success');
+    document.getElementById('owner-password').value = '';
 }
 
-async function checkSession() {
-    try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-            document.getElementById('owner-email-display').textContent = session.user.email;
-            document.getElementById('login-form').style.display = 'none';
-            document.getElementById('logged-in-info').style.display = 'flex';
-            document.getElementById('owner-panel').style.display = 'block';
-            return true;
-        }
-        return false;
-    } catch (error) {
-        console.error('Erro ao verificar sessão:', error);
-        return false;
-    }
-}
-
-// ================================================================
-//  PAINEL DO PROPRIETÁRIO (funções simplificadas)
-// ================================================================
 function resetOwnerContent() {
     document.getElementById('owner-content').innerHTML = '<h3>Reservas</h3><div class="bookings-list" id="bookings-list"></div>';
     renderBookings();
 }
 
+// ================================================================
+//  EDIÇÃO DE CUSTOS
+// ================================================================
 function showEditCosts() {
     const container = document.getElementById('owner-content');
     container.innerHTML = `
@@ -1066,12 +908,12 @@ function showEditCosts() {
             <h3>Editar Custos</h3>
             <form id="costs-form">
                 <div class="form-row">
-                    <div class="form-group-owner"><label>Diária (R$)</label><input type="number" step="0.01" id="daily-cost" value="${costs.daily || 350}" /></div>
-                    <div class="form-group-owner"><label>Feriado (R$)</label><input type="number" step="0.01" id="holiday-cost" value="${costs.holiday || 400}" /></div>
+                    <div class="form-group-owner"><label>Diária (R$)</label><input type="number" step="0.01" id="daily-cost" value="${costs.daily}" /></div>
+                    <div class="form-group-owner"><label>Feriado (R$)</label><input type="number" step="0.01" id="holiday-cost" value="${costs.holiday}" /></div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group-owner"><label>Limpeza (R$)</label><input type="number" step="0.01" id="cleaning-cost" value="${costs.cleaning || 150}" /></div>
-                    <div class="form-group-owner"><label>Internet (R$)</label><input type="number" step="0.01" id="internet-cost" value="${costs.internet || 30}" /></div>
+                    <div class="form-group-owner"><label>Limpeza (R$)</label><input type="number" step="0.01" id="cleaning-cost" value="${costs.cleaning}" /></div>
+                    <div class="form-group-owner"><label>Internet (R$)</label><input type="number" step="0.01" id="internet-cost" value="${costs.internet}" /></div>
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button>
@@ -1088,18 +930,22 @@ function showEditCosts() {
         costs.cleaning = parseFloat(document.getElementById('cleaning-cost').value) || 150;
         costs.internet = parseFloat(document.getElementById('internet-cost').value) || 30;
 
+        saveData();
         updateCostsDisplay();
         resetOwnerContent();
         showNotification('Custos atualizados!', 'success');
     });
 }
 
+// ================================================================
+//  EDIÇÃO DE REGRAS
+// ================================================================
 function showEditRules() {
     const container = document.getElementById('owner-content');
     let html = `<div class="owner-form"><h3>Editar Regras</h3><form id="rules-form"><div class="form-row" style="grid-template-columns:1fr;">`;
     if (rules && rules.length > 0) {
-        rules.forEach((r) => {
-            html += `<div class="form-group-owner"><input type="text" class="rule-input" value="${r}" /></div>`;
+        rules.forEach((r, i) => {
+            html += `<div class="form-group-owner"><input type="text" class="rule-input" data-index="${i}" value="${escapeHtml(r)}" /></div>`;
         });
     }
     html += `</div><div class="form-actions">
@@ -1114,12 +960,16 @@ function showEditRules() {
         rules = [];
         inputs.forEach(inp => { if (inp.value.trim()) rules.push(inp.value.trim()); });
 
+        saveData();
         updateRulesDisplay();
         resetOwnerContent();
         showNotification('Regras atualizadas!', 'success');
     });
 }
 
+// ================================================================
+//  EDIÇÃO DE GALERIA
+// ================================================================
 function showEditGallery() {
     const container = document.getElementById('owner-content');
     container.innerHTML = `
@@ -1127,138 +977,106 @@ function showEditGallery() {
             <h3>Editar Galeria</h3>
             <form id="gallery-form">
                 <div class="form-row">
-                    <div class="form-group-owner"><label>URL</label><input type="text" id="media-url" placeholder="https://..." /></div>
-                    <div class="form-group-owner"><label>Tipo</label>
-                        <select id="media-type"><option value="image">Imagem</option><option value="video">Vídeo</option></select>
+                    <div class="form-group-owner">
+                        <label>URL da mídia</label>
+                        <input type="text" id="media-url" placeholder="https://..." />
+                    </div>
+                    <div class="form-group-owner">
+                        <label>Tipo</label>
+                        <select id="media-type">
+                            <option value="image">Imagem</option>
+                            <option value="video">Vídeo</option>
+                        </select>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary">Adicionar</button>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Adicionar</button>
+                </div>
             </form>
-            <div id="gallery-items-list" style="margin-top:16px;"></div>
-            <div style="margin-top:12px"><button class="btn btn-cancel" onclick="resetOwnerContent()">Fechar</button></div>
+            <hr style="margin:20px 0;border-color:#e2e8f0;" />
+            <div id="gallery-items-list" style="display:flex;flex-wrap:wrap;gap:12px;"></div>
+            <div class="form-actions" style="margin-top:12px;">
+                <button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Fechar</button>
+            </div>
         </div>
     `;
 
-    function renderItems() {
+    function renderGalleryItems() {
         const list = document.getElementById('gallery-items-list');
         if (!list) return;
-        const items = galleryItems && galleryItems.length > 0 ? galleryItems : DEFAULT_GALLERY;
-        list.innerHTML = items.map((item, idx) => `
-            <div style="background:#f1f5f9;border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:.85rem;margin-bottom:4px;">
-                ${item.url.slice(0,40)}...<button class="btn btn-cancel" style="padding:2px 8px" onclick="removeItem(${idx})">x</button>
+        if (!galleryItems || galleryItems.length === 0) {
+            list.innerHTML = '<p style="color:#94a3b8;">Nenhum item na galeria.</p>';
+            return;
+        }
+        list.innerHTML = galleryItems.map((item, idx) => `
+            <div style="background:#f1f5f9;border-radius:12px;padding:8px;display:flex;align-items:center;gap:8px;">
+                ${item.type === 'image' ? '<i class="fas fa-image"></i>' : '<i class="fas fa-video"></i>'}
+                <span style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.85rem;">${escapeHtml(item.url)}</span>
+                <button class="btn btn-cancel" style="padding:4px 10px;" onclick="removeGalleryItem(${idx})"><i class="fas fa-trash"></i></button>
             </div>
         `).join('');
     }
-    renderItems();
+    renderGalleryItems();
 
     document.getElementById('gallery-form').addEventListener('submit', function(e) {
         e.preventDefault();
         const url = document.getElementById('media-url').value.trim();
         const type = document.getElementById('media-type').value;
         if (!url) return;
-        galleryItems.push({type, url});
-        renderItems();
+
+        galleryItems.push({ type, url });
+        saveData();
+        renderGalleryItems();
         buildGallery();
         document.getElementById('media-url').value = '';
-        showNotification('Adicionado!', 'success');
+        showNotification('Mídia adicionada!', 'success');
     });
 
-    window.removeItem = function(idx) {
+    window.removeGalleryItem = function(idx) {
+        if (!confirm('Remover este item?')) return;
         galleryItems.splice(idx, 1);
-        renderItems();
+        saveData();
+        renderGalleryItems();
         buildGallery();
-        showNotification('Removido!', 'success');
+        showNotification('Item removido.', 'success');
     };
 }
 
-function showManageHolidays() {
-    const container = document.getElementById('owner-content');
-    container.innerHTML = `
-        <div class="owner-form">
-            <h3>Feriados</h3>
-            <form id="holiday-form">
-                <div class="form-row">
-                    <div class="form-group-owner"><label>Data</label><input type="date" id="holiday-date" required /></div>
-                    <div class="form-group-owner"><label>Nome</label><input type="text" id="holiday-name" placeholder="Ex: Natal" required /></div>
-                </div>
-                <button type="submit" class="btn btn-primary">Adicionar</button>
-            </form>
-            <div id="holidays-list" style="margin-top:16px;"></div>
-            <div style="margin-top:12px"><button class="btn btn-cancel" onclick="resetOwnerContent()">Fechar</button></div>
-        </div>
-    `;
+// ================================================================
+//  UPDATE DISPLAYS
+// ================================================================
+function updateCostsDisplay() {
+    document.getElementById('cost-daily').textContent = formatCurrency(costs.daily);
+    document.getElementById('cost-holiday').textContent = formatCurrency(costs.holiday);
+    document.getElementById('cost-cleaning').textContent = formatCurrency(costs.cleaning);
+    document.getElementById('cost-internet').textContent = formatCurrency(costs.internet);
+}
 
-    function renderHolidays() {
-        const list = document.getElementById('holidays-list');
-        if (!list) return;
-        const sorted = [...holidays].sort((a,b) => a.date.localeCompare(b.date));
-        list.innerHTML = sorted.map((h, idx) => `
-            <div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #f1f5f9;">
-                <span>${h.date} - ${h.name}</span>
-                <button class="btn btn-cancel" style="padding:2px 8px" onclick="removeHoliday(${idx})">x</button>
-            </div>
-        `).join('');
+function updateRulesDisplay() {
+    const container = document.getElementById('rules-content-display');
+    if (!container) return;
+    if (!rules || rules.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;">Nenhuma regra definida.</p>';
+        return;
     }
-    renderHolidays();
-
-    document.getElementById('holiday-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const date = document.getElementById('holiday-date').value;
-        const name = document.getElementById('holiday-name').value.trim();
-        if (!date || !name) return;
-        if (holidays.some(h => h.date === date)) {
-            showNotification('Já existe nesta data', 'error');
-            return;
-        }
-        holidays.push({date, name});
-        renderHolidays();
-        updateCalendarEvents();
-        document.getElementById('holiday-date').value = '';
-        document.getElementById('holiday-name').value = '';
-        showNotification('Feriado adicionado!', 'success');
-    });
-
-    window.removeHoliday = function(idx) {
-        holidays.splice(idx, 1);
-        renderHolidays();
-        updateCalendarEvents();
-        showNotification('Removido!', 'success');
-    };
+    container.innerHTML = '<ul>' + rules.map(r => `<li>${escapeHtml(r)}</li>`).join('') + '</ul>';
 }
 
-function showChangePassword() {
-    const container = document.getElementById('owner-content');
-    container.innerHTML = `
-        <div class="owner-form">
-            <h3>Alterar Senha</h3>
-            <form id="password-form">
-                <div class="form-group-owner"><label>Nova senha</label><input type="password" id="new-password" required minlength="6" /></div>
-                <div class="form-actions">
-                    <button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Salvar</button>
-                </div>
-            </form>
-        </div>
-    `;
-
-    document.getElementById('password-form').addEventListener('submit', async function(e) {
-        e.preventDefault();
-        const newPwd = document.getElementById('new-password').value.trim();
-        if (newPwd.length < 6) {
-            showNotification('Mínimo 6 caracteres', 'error');
-            return;
-        }
-        try {
-            const { error } = await supabase.auth.updateUser({ password: newPwd });
-            if (error) throw error;
-            resetOwnerContent();
-            showNotification('Senha alterada!', 'success');
-        } catch (error) {
-            showNotification(error.message, 'error');
-        }
-    });
+// ================================================================
+//  NOTIFICAÇÕES
+// ================================================================
+function showNotification(msg, type) {
+    const el = document.getElementById('notification');
+    document.getElementById('notif-text').textContent = msg;
+    el.className = 'notification ' + type;
+    el.style.display = 'flex';
+    clearTimeout(el._timeout);
+    el._timeout = setTimeout(() => el.style.display = 'none', 4000);
 }
 
+// ================================================================
+//  RESERVAR (MODAL)
+// ================================================================
 function openBookingModal() {
     if (!checkinDate || !checkoutDate) {
         showNotification('Selecione entrada e saída primeiro.', 'error');
@@ -1279,7 +1097,7 @@ function closeModal() {
     document.getElementById('confirmation-modal').style.display = 'none';
 }
 
-async function submitBooking(e) {
+function submitBooking(e) {
     e.preventDefault();
 
     const name = document.getElementById('guest-name').value.trim();
@@ -1320,60 +1138,30 @@ async function submitBooking(e) {
         createdAt: new Date().toISOString()
     };
 
-    try {
-        const { error } = await supabase
-            .from('bookings')
-            .insert({
-                id: newBooking.id,
-                guest_name: newBooking.guestName,
-                guest_email: newBooking.guestEmail,
-                guest_phone: newBooking.guestPhone,
-                guest_id: newBooking.guestId,
-                dates: newBooking.dates,
-                total: newBooking.total,
-                status: newBooking.status,
-                created_at: newBooking.createdAt
-            });
-
-        if (error) throw error;
-
-        bookings.push(newBooking);
-        closeModal();
-        document.getElementById('booking-form').reset();
-        checkinDate = null;
-        checkoutDate = null;
-        updateCalendarEvents();
-        updateSummary();
-        showNotification(`Reserva solicitada, ${name}! Aguarde confirmação.`, 'success');
-    } catch (error) {
-        showNotification('Erro ao fazer reserva: ' + error.message, 'error');
-    }
+    bookings.push(newBooking);
+    saveData();
+    closeModal();
+    document.getElementById('booking-form').reset();
+    checkinDate = null;
+    checkoutDate = null;
+    updateCalendarEvents();
+    updateSummary();
+    showNotification(`Reserva solicitada, ${name}! Aguarde confirmação.`, 'success');
+    renderBookings();
 }
 
 // ================================================================
-//  NOTIFICAÇÕES
-// ================================================================
-function showNotification(msg, type) {
-    const el = document.getElementById('notification');
-    document.getElementById('notif-text').textContent = msg;
-    el.className = 'notification ' + type;
-    el.style.display = 'flex';
-    clearTimeout(el._timeout);
-    el._timeout = setTimeout(() => el.style.display = 'none', 4000);
-}
-
-// ================================================================
-//  INICIALIZAÇÃO - AGORA CARREGA IMEDIATAMENTE!
+//  INICIALIZAÇÃO
 // ================================================================
 document.addEventListener('DOMContentLoaded', function() {
-    // ===== 1. EXIBIR TUDO IMEDIATAMENTE (sem esperar Supabase) =====
+    // Carregar dados
+    loadData();
+
+    // Atualizar displays
     updateCostsDisplay();
     updateRulesDisplay();
-    buildGallery();
-    renderBookings();
-    updateSummary();
 
-    // ===== 2. INICIALIZAR CALENDÁRIO IMEDIATAMENTE =====
+    // Inicializar calendário
     const calendarEl = document.getElementById('calendar');
 
     calendar = new FullCalendar.Calendar(calendarEl, {
@@ -1398,37 +1186,25 @@ document.addEventListener('DOMContentLoaded', function() {
                 info.el.style.opacity = '0.6';
             }
             
-            if (isHoliday(dateStr) && dayNumber && !dayNumber.querySelector('.holiday-badge')) {
-                const badge = document.createElement('span');
-                badge.className = 'holiday-badge';
-                badge.textContent = '🎉';
-                badge.style.cssText = 'margin-left:4px;font-size:0.7rem;';
-                dayNumber.appendChild(badge);
+            if (isHoliday(dateStr)) {
+                info.el.style.backgroundColor = 'rgba(220, 38, 38, 0.08)';
+                if (dayNumber && !dayNumber.querySelector('.holiday-badge')) {
+                    const badge = document.createElement('span');
+                    badge.className = 'holiday-badge';
+                    badge.textContent = '🎉';
+                    badge.style.cssText = 'margin-left:4px;font-size:0.7rem;';
+                    dayNumber.appendChild(badge);
+                }
             }
 
-            // Clima (em background, não bloqueia)
+            // Clima (aleatório)
             if (dayNumber && !dayNumber.querySelector('.weather-icon')) {
-                getRealWeather(dateStr).then(icon => {
-                    const currentDay = info.el.querySelector('.fc-daygrid-day-number');
-                    if (currentDay && !currentDay.querySelector('.weather-icon')) {
-                        const span = document.createElement('span');
-                        span.className = 'weather-icon';
-                        span.textContent = icon;
-                        span.style.cssText = 'font-size:0.7rem;margin-left:4px;';
-                        currentDay.appendChild(span);
-                    }
-                }).catch(() => {
-                    const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
-                    const random = fallback[Math.floor(Math.random() * fallback.length)];
-                    const currentDay = info.el.querySelector('.fc-daygrid-day-number');
-                    if (currentDay && !currentDay.querySelector('.weather-icon')) {
-                        const span = document.createElement('span');
-                        span.className = 'weather-icon';
-                        span.textContent = random;
-                        span.style.cssText = 'font-size:0.7rem;margin-left:4px;';
-                        currentDay.appendChild(span);
-                    }
-                });
+                const weatherIcon = getWeatherIcon();
+                const weatherSpan = document.createElement('span');
+                weatherSpan.className = 'weather-icon';
+                weatherSpan.textContent = weatherIcon;
+                weatherSpan.style.cssText = 'font-size:0.7rem;margin-left:4px;';
+                dayNumber.appendChild(weatherSpan);
             }
         },
         datesSet: function(info) {
@@ -1440,17 +1216,14 @@ document.addEventListener('DOMContentLoaded', function() {
     calendar.render();
     updateMonthDisplay(calendar.getDate());
 
-    // ===== 3. CARREGAR DADOS DO SUPABASE EM SEGUNDO PLANO =====
-    loadData().then(() => {
-        updateCostsDisplay();
-        updateRulesDisplay();
-        buildGallery();
-        renderBookings();
-        updateCalendarEvents();
-        showNotification('Dados sincronizados!', 'success');
-    });
+    // Galeria
+    buildGallery();
 
-    // ===== 4. EVENT LISTENERS =====
+    // Reservas
+    renderBookings();
+    updateSummary();
+
+    // Event Listeners
     document.getElementById('prev-month').addEventListener('click', () => calendar.prev());
     document.getElementById('next-month').addEventListener('click', () => calendar.next());
     document.getElementById('today').addEventListener('click', () => calendar.today());
@@ -1464,10 +1237,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.getElementById('btn-owner-login').addEventListener('click', handleOwnerLogin);
     document.getElementById('btn-owner-logout').addEventListener('click', handleOwnerLogout);
-    document.getElementById('btn-register').addEventListener('click', handleRegister);
-    document.getElementById('owner-email').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') handleOwnerLogin();
-    });
+    document.getElementById('btn-reset-password').addEventListener('click', resetPassword);
     document.getElementById('owner-password').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') handleOwnerLogin();
     });
@@ -1479,8 +1249,6 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('btn-edit-costs').addEventListener('click', showEditCosts);
     document.getElementById('btn-manage-rules').addEventListener('click', showEditRules);
     document.getElementById('btn-manage-gallery').addEventListener('click', showEditGallery);
-    document.getElementById('btn-manage-holidays').addEventListener('click', showManageHolidays);
-    document.getElementById('btn-change-password').addEventListener('click', showChangePassword);
 
     document.getElementById('gallery-prev').addEventListener('click', () => goToSlide(slideIndex - 1));
     document.getElementById('gallery-next').addEventListener('click', () => goToSlide(slideIndex + 1));
@@ -1497,9 +1265,8 @@ document.addEventListener('DOMContentLoaded', function() {
         if (e.key === 'Escape') closeModal();
     });
 
-    console.log('✅ Sistema inicializado!');
-    console.log('🌤️ Clima: HG Weather integrado!');
-    console.log('🔑 Chave HG: fe343c06');
+    console.log('✅ Sistema funcionando OFFLINE!');
+    console.log('🔑 Senha: 1234');
 });
 </script>
 </body>
