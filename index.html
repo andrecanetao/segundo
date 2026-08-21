@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -62,6 +63,7 @@
         .cost-item i{font-size:2rem;color:#0b6b8a}
         .cost-item h3{font-size:0.9rem;margin:6px 0 4px}
         .cost-item p{font-weight:700;color:#0b6b8a}
+        .cost-item.internet{display:none !important}
         .gallery-container{position:relative;border-radius:16px;overflow:hidden;background:#f1f5f9;aspect-ratio:16/9;margin:12px 0}
         .gallery-slide{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;transition:opacity 0.6s ease;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center}
         .gallery-slide.active{opacity:1}
@@ -178,7 +180,6 @@
                     </div>
                     <div class="price-row"><span>🧹 Limpeza</span><span id="cleaning-fee">—</span></div>
                     <div class="price-row" id="service-row"><span>🛏️ Serviço (roupas)</span><span id="service-fee">—</span></div>
-                    <div class="price-row"><span>📶 Internet</span><span id="internet-fee">—</span></div>
                     <div class="price-row total"><span>💰 Total</span><span id="total-price">—</span></div>
                 </div>
                 <div class="actions" style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
@@ -195,7 +196,7 @@
                     <div class="cost-item"><i class="fas fa-bed"></i><h3>Diária</h3><p id="cost-daily">R$ 350</p></div>
                     <div class="cost-item"><i class="fas fa-calendar-day"></i><h3>Feriado</h3><p id="cost-holiday">R$ 400</p></div>
                     <div class="cost-item"><i class="fas fa-broom"></i><h3>Limpeza</h3><p id="cost-cleaning">R$ 150</p></div>
-                    <div class="cost-item"><i class="fas fa-wifi"></i><h3>Internet</h3><p id="cost-internet">R$ 30</p></div>
+                    <div class="cost-item service" id="service-card-item"><i class="fas fa-tshirt"></i><h3>Serviço</h3><p id="cost-service">R$ 80</p></div>
                 </div>
                 <div style="margin-top:12px;font-size:0.85rem;color:#475569;background:#f1f5f9;padding:12px;border-radius:8px;line-height:1.6;">
                     <i class="fas fa-info-circle"></i> <strong>Desconto progressivo (dias de semana):</strong><br>
@@ -204,7 +205,6 @@
                     <i class="fas fa-star"></i> <strong>Feriados:</strong> R$400 (sem desconto)<br>
                     <i class="fas fa-calendar-week"></i> <strong>Finais de semana:</strong> R$350 (sem desconto)
                 </div>
-                <!-- Área de ativação do serviço -->
                 <div class="service-toggle-area" style="margin-top:12px;">
                     <label for="service-toggle">
                         <i class="fas fa-tshirt"></i> Serviço de roupas
@@ -270,17 +270,15 @@
 
 <script>
 // ================================================================
-//  DADOS
+//  DADOS - SEM INTERNET
 // ================================================================
 let costs = { 
     daily: 350, 
     cleaning: 150, 
     service: 80, 
-    internet: 30, 
     holiday: 400 
 };
 
-// Controle do serviço (ativo/desativo)
 let serviceActive = true;
 
 let rules = [
@@ -375,7 +373,7 @@ function getWeatherIcon() {
 }
 
 // ================================================================
-//  SISTEMA DE PREÇOS
+//  SISTEMA DE PREÇOS - SEM INTERNET
 // ================================================================
 function calculatePricePerDay(dateStr, dayIndex) {
     const dailyPrice = costs.daily || 350;
@@ -398,7 +396,7 @@ function calculatePricePerDay(dateStr, dayIndex) {
 
 function calculateTotalPrice(dates) {
     if (!dates || dates.length === 0) {
-        return { total: 0, nights: 0, subtotal: 0, cleaningFee: 0, serviceFee: 0, internetFee: 0, cleaningDiscount: 0, discountAmount: 0, surchargeAmount: 0, hasDiscount: false, hasSurcharge: false };
+        return { total: 0, nights: 0, subtotal: 0, cleaningFee: 0, serviceFee: 0, cleaningDiscount: 0, discountAmount: 0, surchargeAmount: 0, hasDiscount: false, hasSurcharge: false };
     }
 
     let total = 0;
@@ -435,17 +433,14 @@ function calculateTotalPrice(dates) {
         cleaningFee = 0;
     }
 
-    // Serviço só é cobrado se estiver ativo
     let serviceFee = serviceActive ? (costs.service || 80) : 0;
-    const internetFee = costs.internet || 30;
 
     return {
-        total: total + cleaningFee + serviceFee + internetFee,
+        total: total + cleaningFee + serviceFee,
         nights: dates.length,
         subtotal: total,
         cleaningFee,
         serviceFee,
-        internetFee,
         cleaningDiscount,
         discountAmount,
         surchargeAmount,
@@ -760,7 +755,7 @@ function updateMonthDisplay(date) {
 }
 
 // ================================================================
-//  ATUALIZAR RESUMO
+//  ATUALIZAR RESUMO - SEM INTERNET
 // ================================================================
 function updateSummary() {
     document.getElementById('checkin-display').textContent = checkinDate ? formatDateDisplay(checkinDate) : '—';
@@ -771,7 +766,6 @@ function updateSummary() {
         document.getElementById('base-rate').textContent = '—';
         document.getElementById('cleaning-fee').textContent = '—';
         document.getElementById('service-fee').textContent = '—';
-        document.getElementById('internet-fee').textContent = '—';
         document.getElementById('total-price').textContent = 'Selecione as datas';
         document.getElementById('discount-row').style.display = 'none';
         document.getElementById('surcharge-row').style.display = 'none';
@@ -815,7 +809,6 @@ function updateSummary() {
         ? `${formatCurrency(0)} (grátis ${result.nights} diárias)`
         : formatCurrency(result.cleaningFee);
     
-    // Mostra o serviço apenas se estiver ativo
     if (serviceActive && result.serviceFee > 0) {
         document.getElementById('service-row').style.display = 'flex';
         document.getElementById('service-fee').textContent = formatCurrency(result.serviceFee);
@@ -823,7 +816,6 @@ function updateSummary() {
         document.getElementById('service-row').style.display = 'none';
     }
     
-    document.getElementById('internet-fee').textContent = formatCurrency(result.internetFee);
     document.getElementById('total-price').textContent = formatCurrency(result.total);
 }
 
@@ -931,7 +923,7 @@ function resetOwnerContent() {
 }
 
 // ================================================================
-//  EDIÇÃO DE CUSTOS - CORRIGIDO COM SERVIÇO
+//  EDIÇÃO DE CUSTOS - SEM INTERNET
 // ================================================================
 function showEditCosts() {
     const container = document.getElementById('owner-content');
@@ -947,16 +939,13 @@ function showEditCosts() {
                     <div class="form-group-owner"><label>Limpeza (R$)</label><input type="number" step="0.01" id="cleaning-cost" value="${costs.cleaning}" /></div>
                     <div class="form-group-owner"><label>Serviço (R$ - roupas)</label><input type="number" step="0.01" id="service-cost" value="${costs.service}" /></div>
                 </div>
-                <div class="form-row">
-                    <div class="form-group-owner"><label>Internet (R$)</label><input type="number" step="0.01" id="internet-cost" value="${costs.internet}" /></div>
-                    <div style="display:flex;align-items:center;gap:12px;background:#f1f5f9;padding:12px;border-radius:12px;">
-                        <label style="font-weight:600;font-size:0.9rem;margin:0;">
-                            <i class="fas fa-tshirt"></i> Serviço ativo
-                        </label>
-                        <button id="service-toggle-admin" class="btn ${serviceActive ? 'btn-success' : 'btn-secondary'}" style="padding:4px 16px;">
-                            ${serviceActive ? '✅ Ativo' : '❌ Inativo'}
-                        </button>
-                    </div>
+                <div style="display:flex;align-items:center;gap:12px;background:#f1f5f9;padding:12px;border-radius:12px;margin-top:12px;">
+                    <label style="font-weight:600;font-size:0.9rem;margin:0;">
+                        <i class="fas fa-tshirt"></i> Serviço ativo
+                    </label>
+                    <button id="service-toggle-admin" class="btn ${serviceActive ? 'btn-success' : 'btn-secondary'}" style="padding:4px 16px;">
+                        ${serviceActive ? '✅ Ativo' : '❌ Inativo'}
+                    </button>
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button>
@@ -966,16 +955,18 @@ function showEditCosts() {
         </div>
     `;
 
-    // Toggle do serviço no admin
     document.getElementById('service-toggle-admin').addEventListener('click', function() {
         serviceActive = !serviceActive;
         this.textContent = serviceActive ? '✅ Ativo' : '❌ Inativo';
         this.className = `btn ${serviceActive ? 'btn-success' : 'btn-secondary'}`;
-        // Atualiza o toggle na área do usuário também
         const userToggle = document.getElementById('service-toggle');
         if (userToggle) {
             userToggle.textContent = serviceActive ? '✅ Ativo' : '❌ Inativo';
             userToggle.className = `btn btn-toggle ${serviceActive ? 'active' : ''}`;
+        }
+        const serviceCardItem = document.getElementById('service-card-item');
+        if (serviceCardItem) {
+            serviceCardItem.style.display = serviceActive ? '' : 'none !important';
         }
         saveData();
         updateSummary();
@@ -989,13 +980,11 @@ function showEditCosts() {
         const holiday = parseFloat(document.getElementById('holiday-cost').value);
         const cleaning = parseFloat(document.getElementById('cleaning-cost').value);
         const service = parseFloat(document.getElementById('service-cost').value);
-        const internet = parseFloat(document.getElementById('internet-cost').value);
         
         costs.daily = isNaN(daily) ? 350 : daily;
         costs.holiday = isNaN(holiday) ? 400 : holiday;
         costs.cleaning = isNaN(cleaning) ? 150 : cleaning;
         costs.service = isNaN(service) ? 80 : service;
-        costs.internet = isNaN(internet) ? 30 : internet;
 
         saveData();
         updateCostsDisplay();
@@ -1117,7 +1106,14 @@ function updateCostsDisplay() {
     document.getElementById('cost-daily').textContent = formatCurrency(costs.daily);
     document.getElementById('cost-holiday').textContent = formatCurrency(costs.holiday);
     document.getElementById('cost-cleaning').textContent = formatCurrency(costs.cleaning);
-    document.getElementById('cost-internet').textContent = formatCurrency(costs.internet);
+    const serviceCard = document.getElementById('cost-service');
+    if (serviceCard) {
+        serviceCard.textContent = formatCurrency(costs.service);
+        const serviceCardItem = document.getElementById('service-card-item');
+        if (serviceCardItem) {
+            serviceCardItem.style.display = serviceActive ? '' : 'none !important';
+        }
+    }
     document.getElementById('service-price-display').textContent = costs.service;
 }
 
@@ -1228,7 +1224,6 @@ document.addEventListener('DOMContentLoaded', function() {
     updateCostsDisplay();
     updateRulesDisplay();
 
-    // Configurar botão de toggle do serviço na área do usuário
     const serviceToggle = document.getElementById('service-toggle');
     if (serviceToggle) {
         serviceToggle.textContent = serviceActive ? '✅ Ativo' : '❌ Inativo';
@@ -1237,6 +1232,10 @@ document.addEventListener('DOMContentLoaded', function() {
             serviceActive = !serviceActive;
             this.textContent = serviceActive ? '✅ Ativo' : '❌ Inativo';
             this.className = `btn btn-toggle ${serviceActive ? 'active' : ''}`;
+            const serviceCardItem = document.getElementById('service-card-item');
+            if (serviceCardItem) {
+                serviceCardItem.style.display = serviceActive ? '' : 'none !important';
+            }
             saveData();
             updateSummary();
             showNotification(`Serviço ${serviceActive ? 'ativado' : 'desativado'}!`, 'success');
