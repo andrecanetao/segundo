@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -53,6 +54,9 @@
         .btn-cancel:hover{background:#991b1b}
         .btn-success{background:#15803d;color:white}
         .btn-success:hover{background:#166534}
+        .btn-toggle{background:#f1f5f9;color:#1e293b;border:2px solid #cbd5e1}
+        .btn-toggle.active{background:#0b6b8a;color:white;border-color:#0b6b8a}
+        .btn-toggle.active:hover{background:#09536b}
         .costs-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
         .cost-item{background:#f8fafc;padding:16px;border-radius:12px;text-align:center;border:1px solid #e2e8f0}
         .cost-item i{font-size:2rem;color:#0b6b8a}
@@ -107,6 +111,9 @@
         .status-badge.pending{background:#fef3c7;color:#b45309}
         .status-badge.confirmed{background:#dcfce7;color:#15803d}
         .status-badge.canceled{background:#fee2e2;color:#b91c1c}
+        .service-toggle-area{display:flex;align-items:center;gap:12px;background:#f8fafc;padding:12px 16px;border-radius:12px;margin-top:8px;border:1px solid #e2e8f0}
+        .service-toggle-area label{font-weight:600;font-size:0.9rem;color:#1e293b}
+        .service-toggle-area .toggle-desc{font-size:0.8rem;color:#64748b;margin-left:8px}
         @media(max-width:640px){header{flex-direction:column;align-items:stretch}.owner-login{margin-left:0}.owner-login-form{flex-wrap:wrap;justify-content:center}.form-row{grid-template-columns:1fr}.selection-info{flex-direction:column;align-items:center}}
     </style>
 </head>
@@ -170,7 +177,7 @@
                         <span class="surcharge-badge" id="surcharge-badge">+R$ 0</span>
                     </div>
                     <div class="price-row"><span>🧹 Limpeza</span><span id="cleaning-fee">—</span></div>
-                    <div class="price-row"><span>🤝 Serviço</span><span id="service-fee">—</span></div>
+                    <div class="price-row" id="service-row"><span>🛏️ Serviço (roupas)</span><span id="service-fee">—</span></div>
                     <div class="price-row"><span>📶 Internet</span><span id="internet-fee">—</span></div>
                     <div class="price-row total"><span>💰 Total</span><span id="total-price">—</span></div>
                 </div>
@@ -196,6 +203,16 @@
                     <i class="fas fa-gift"></i> <strong>Limpeza grátis</strong> para estadias ≥ 5 diárias<br>
                     <i class="fas fa-star"></i> <strong>Feriados:</strong> R$400 (sem desconto)<br>
                     <i class="fas fa-calendar-week"></i> <strong>Finais de semana:</strong> R$350 (sem desconto)
+                </div>
+                <!-- Área de ativação do serviço -->
+                <div class="service-toggle-area" style="margin-top:12px;">
+                    <label for="service-toggle">
+                        <i class="fas fa-tshirt"></i> Serviço de roupas
+                    </label>
+                    <button id="service-toggle" class="btn btn-toggle active">
+                        <i class="fas fa-check-circle"></i> Ativo
+                    </button>
+                    <span class="toggle-desc">(R$ <span id="service-price-display">80</span>/diária)</span>
                 </div>
             </div>
 
@@ -253,13 +270,19 @@
 
 <script>
 // ================================================================
-//  VERSÃO 100% OFFLINE - NÃO DEPENDE DE SUPABASE
-// ================================================================
-
-// ================================================================
 //  DADOS
 // ================================================================
-let costs = { daily: 350, cleaning: 150, service: 80, internet: 30, holiday: 400 };
+let costs = { 
+    daily: 350, 
+    cleaning: 150, 
+    service: 80, 
+    internet: 30, 
+    holiday: 400 
+};
+
+// Controle do serviço (ativo/desativo)
+let serviceActive = true;
+
 let rules = [
     "Check-in a partir das 15h00",
     "Check-out até as 11h00",
@@ -277,7 +300,7 @@ let galleryItems = [
     { type: 'image', url: 'https://images.unsplash.com/photo-1493857671505-72967e2e2760?w=600' }
 ];
 let holidays = [];
-let ownerPasswordHash = '7110eda4d09e062aa5e4a390b0a572ac0d2c0220'; // senha 1234
+let ownerPasswordHash = '7110eda4d09e062aa5e4a390b0a572ac0d2c0220';
 
 let checkinDate = null;
 let checkoutDate = null;
@@ -352,7 +375,7 @@ function getWeatherIcon() {
 }
 
 // ================================================================
-//  SISTEMA DE PREÇOS - CURVA EM U
+//  SISTEMA DE PREÇOS
 // ================================================================
 function calculatePricePerDay(dateStr, dayIndex) {
     const dailyPrice = costs.daily || 350;
@@ -412,7 +435,8 @@ function calculateTotalPrice(dates) {
         cleaningFee = 0;
     }
 
-    const serviceFee = costs.service || 80;
+    // Serviço só é cobrado se estiver ativo
+    let serviceFee = serviceActive ? (costs.service || 80) : 0;
     const internetFee = costs.internet || 30;
 
     return {
@@ -479,8 +503,8 @@ function loadData() {
             galleryItems = data.galleryItems || galleryItems;
             holidays = data.holidays || holidays;
             if (data.ownerPasswordHash) ownerPasswordHash = data.ownerPasswordHash;
+            if (data.serviceActive !== undefined) serviceActive = data.serviceActive;
         }
-        // Feriados padrão se não tiver
         if (holidays.length === 0) {
             const year = new Date().getFullYear();
             const nextYear = year + 1;
@@ -517,7 +541,7 @@ function loadData() {
 function saveData() {
     try {
         localStorage.setItem('apartmentData', JSON.stringify({
-            costs, rules, bookings, galleryItems, holidays, ownerPasswordHash
+            costs, rules, bookings, galleryItems, holidays, ownerPasswordHash, serviceActive
         }));
     } catch(e) { console.error('Erro ao salvar:', e); }
 }
@@ -790,7 +814,15 @@ function updateSummary() {
     document.getElementById('cleaning-fee').textContent = result.cleaningFee === 0
         ? `${formatCurrency(0)} (grátis ${result.nights} diárias)`
         : formatCurrency(result.cleaningFee);
-    document.getElementById('service-fee').textContent = formatCurrency(result.serviceFee);
+    
+    // Mostra o serviço apenas se estiver ativo
+    if (serviceActive && result.serviceFee > 0) {
+        document.getElementById('service-row').style.display = 'flex';
+        document.getElementById('service-fee').textContent = formatCurrency(result.serviceFee);
+    } else {
+        document.getElementById('service-row').style.display = 'none';
+    }
+    
     document.getElementById('internet-fee').textContent = formatCurrency(result.internetFee);
     document.getElementById('total-price').textContent = formatCurrency(result.total);
 }
@@ -899,7 +931,7 @@ function resetOwnerContent() {
 }
 
 // ================================================================
-//  EDIÇÃO DE CUSTOS
+//  EDIÇÃO DE CUSTOS - CORRIGIDO COM SERVIÇO
 // ================================================================
 function showEditCosts() {
     const container = document.getElementById('owner-content');
@@ -913,7 +945,18 @@ function showEditCosts() {
                 </div>
                 <div class="form-row">
                     <div class="form-group-owner"><label>Limpeza (R$)</label><input type="number" step="0.01" id="cleaning-cost" value="${costs.cleaning}" /></div>
+                    <div class="form-group-owner"><label>Serviço (R$ - roupas)</label><input type="number" step="0.01" id="service-cost" value="${costs.service}" /></div>
+                </div>
+                <div class="form-row">
                     <div class="form-group-owner"><label>Internet (R$)</label><input type="number" step="0.01" id="internet-cost" value="${costs.internet}" /></div>
+                    <div style="display:flex;align-items:center;gap:12px;background:#f1f5f9;padding:12px;border-radius:12px;">
+                        <label style="font-weight:600;font-size:0.9rem;margin:0;">
+                            <i class="fas fa-tshirt"></i> Serviço ativo
+                        </label>
+                        <button id="service-toggle-admin" class="btn ${serviceActive ? 'btn-success' : 'btn-secondary'}" style="padding:4px 16px;">
+                            ${serviceActive ? '✅ Ativo' : '❌ Inativo'}
+                        </button>
+                    </div>
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button>
@@ -923,15 +966,40 @@ function showEditCosts() {
         </div>
     `;
 
+    // Toggle do serviço no admin
+    document.getElementById('service-toggle-admin').addEventListener('click', function() {
+        serviceActive = !serviceActive;
+        this.textContent = serviceActive ? '✅ Ativo' : '❌ Inativo';
+        this.className = `btn ${serviceActive ? 'btn-success' : 'btn-secondary'}`;
+        // Atualiza o toggle na área do usuário também
+        const userToggle = document.getElementById('service-toggle');
+        if (userToggle) {
+            userToggle.textContent = serviceActive ? '✅ Ativo' : '❌ Inativo';
+            userToggle.className = `btn btn-toggle ${serviceActive ? 'active' : ''}`;
+        }
+        saveData();
+        updateSummary();
+        showNotification(`Serviço ${serviceActive ? 'ativado' : 'desativado'}!`, 'success');
+    });
+
     document.getElementById('costs-form').addEventListener('submit', function(e) {
         e.preventDefault();
-        costs.daily = parseFloat(document.getElementById('daily-cost').value) || 350;
-        costs.holiday = parseFloat(document.getElementById('holiday-cost').value) || 400;
-        costs.cleaning = parseFloat(document.getElementById('cleaning-cost').value) || 150;
-        costs.internet = parseFloat(document.getElementById('internet-cost').value) || 30;
+        
+        const daily = parseFloat(document.getElementById('daily-cost').value);
+        const holiday = parseFloat(document.getElementById('holiday-cost').value);
+        const cleaning = parseFloat(document.getElementById('cleaning-cost').value);
+        const service = parseFloat(document.getElementById('service-cost').value);
+        const internet = parseFloat(document.getElementById('internet-cost').value);
+        
+        costs.daily = isNaN(daily) ? 350 : daily;
+        costs.holiday = isNaN(holiday) ? 400 : holiday;
+        costs.cleaning = isNaN(cleaning) ? 150 : cleaning;
+        costs.service = isNaN(service) ? 80 : service;
+        costs.internet = isNaN(internet) ? 30 : internet;
 
         saveData();
         updateCostsDisplay();
+        updateSummary();
         resetOwnerContent();
         showNotification('Custos atualizados!', 'success');
     });
@@ -1050,6 +1118,7 @@ function updateCostsDisplay() {
     document.getElementById('cost-holiday').textContent = formatCurrency(costs.holiday);
     document.getElementById('cost-cleaning').textContent = formatCurrency(costs.cleaning);
     document.getElementById('cost-internet').textContent = formatCurrency(costs.internet);
+    document.getElementById('service-price-display').textContent = costs.service;
 }
 
 function updateRulesDisplay() {
@@ -1154,14 +1223,26 @@ function submitBooking(e) {
 //  INICIALIZAÇÃO
 // ================================================================
 document.addEventListener('DOMContentLoaded', function() {
-    // Carregar dados
     loadData();
 
-    // Atualizar displays
     updateCostsDisplay();
     updateRulesDisplay();
 
-    // Inicializar calendário
+    // Configurar botão de toggle do serviço na área do usuário
+    const serviceToggle = document.getElementById('service-toggle');
+    if (serviceToggle) {
+        serviceToggle.textContent = serviceActive ? '✅ Ativo' : '❌ Inativo';
+        serviceToggle.className = `btn btn-toggle ${serviceActive ? 'active' : ''}`;
+        serviceToggle.addEventListener('click', function() {
+            serviceActive = !serviceActive;
+            this.textContent = serviceActive ? '✅ Ativo' : '❌ Inativo';
+            this.className = `btn btn-toggle ${serviceActive ? 'active' : ''}`;
+            saveData();
+            updateSummary();
+            showNotification(`Serviço ${serviceActive ? 'ativado' : 'desativado'}!`, 'success');
+        });
+    }
+
     const calendarEl = document.getElementById('calendar');
 
     calendar = new FullCalendar.Calendar(calendarEl, {
@@ -1197,7 +1278,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
-            // Clima (aleatório)
             if (dayNumber && !dayNumber.querySelector('.weather-icon')) {
                 const weatherIcon = getWeatherIcon();
                 const weatherSpan = document.createElement('span');
@@ -1216,14 +1296,10 @@ document.addEventListener('DOMContentLoaded', function() {
     calendar.render();
     updateMonthDisplay(calendar.getDate());
 
-    // Galeria
     buildGallery();
-
-    // Reservas
     renderBookings();
     updateSummary();
 
-    // Event Listeners
     document.getElementById('prev-month').addEventListener('click', () => calendar.prev());
     document.getElementById('next-month').addEventListener('click', () => calendar.next());
     document.getElementById('today').addEventListener('click', () => calendar.today());
@@ -1265,7 +1341,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (e.key === 'Escape') closeModal();
     });
 
-    console.log('✅ Sistema funcionando OFFLINE!');
+    console.log('✅ Sistema funcionando!');
     console.log('🔑 Senha: 1234');
 });
 </script>
