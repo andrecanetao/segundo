@@ -106,7 +106,6 @@
         .holiday-badge{font-size:0.7rem;margin-left:4px}
         .selection-info{display:flex;flex-wrap:wrap;gap:12px;background:#f1f5f9;padding:16px;border-radius:12px;margin-bottom:16px}
         .selection-info span{font-weight:600}
-        .weather-icon{font-size:0.7rem;margin-left:4px;display:inline-block}
         .status-badge{padding:2px 10px;border-radius:20px;font-size:0.75rem;font-weight:600}
         .status-badge.pending{background:#fef3c7;color:#b45309}
         .status-badge.confirmed{background:#dcfce7;color:#15803d}
@@ -114,7 +113,6 @@
         .service-toggle-area{display:flex;align-items:center;gap:12px;background:#f8fafc;padding:12px 16px;border-radius:12px;margin-top:8px;border:1px solid #e2e8f0}
         .service-toggle-area label{font-weight:600;font-size:0.9rem;color:#1e293b}
         .service-toggle-area .toggle-desc{font-size:0.8rem;color:#64748b;margin-left:8px}
-        /* REMOVER INTERNET COMPLETAMENTE */
         .internet, [id*="internet"], #internet-cost { display: none !important; }
         .loading-spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.6s linear infinite}
         @keyframes spin{to{transform:rotate(360deg)}}
@@ -284,20 +282,10 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 let supabaseClient = null;
 try {
     supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-} catch(e){ console.warn('Supabase não iniciado, usando modo offline', e); }
+} catch(e){ console.warn('Supabase não iniciado', e); }
 
 // ================================================================
-//  🌤️ HG WEATHER - CLIMA REAL
-// ================================================================
-const HG_WEATHER_KEY = 'fe343c06';
-const WEATHER_CITY = 'Maitinga,SP'; // ALTERE PARA SUA CIDADE
-
-let weatherCache = {};
-let isWeatherFetching = false;
-let weatherQueue = [];
-
-// ================================================================
-//  DADOS (inicializados com valores padrão - serão sobrescritos pelo Supabase)
+//  DADOS
 // ================================================================
 let costs = { daily: 350, cleaning: 150, service: 80, holiday: 400 };
 let serviceActive = true;
@@ -327,7 +315,7 @@ let slideIndex = 0;
 let slideTimer = null;
 
 // ================================================================
-//  SEGURANÇA + UTILITÁRIOS
+//  UTILITÁRIOS
 // ================================================================
 function escapeHtml(str) {
     const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'};
@@ -385,114 +373,6 @@ function hasBlockedInRange(a, b) {
 }
 
 // ================================================================
-//  🌤️ FUNÇÃO DE CLIMA REAL - HG WEATHER
-// ================================================================
-async function fetchRealWeather(dateStr) {
-    if (weatherCache[dateStr]) {
-        return weatherCache[dateStr];
-    }
-
-    if (isWeatherFetching) {
-        return new Promise((resolve) => {
-            weatherQueue.push({ dateStr, resolve });
-        });
-    }
-
-    isWeatherFetching = true;
-
-    try {
-        const response = await fetch(
-            `https://api.hgbrasil.com/weather?key=${HG_WEATHER_KEY}&city_name=${encodeURIComponent(WEATHER_CITY)}`
-        );
-
-        if (!response.ok) throw new Error('Erro na API HG Weather');
-
-        const data = await response.json();
-
-        if (data.by === 'default') {
-            throw new Error('Cidade não encontrada');
-        }
-
-        const condition = data.results.condition;
-        const weatherMap = {
-            'clear_day': '☀️',
-            'clear_night': '🌙',
-            'cloud': '⛅',
-            'cloudly_day': '⛅',
-            'cloudly_night': '☁️',
-            'rain': '🌧️',
-            'storm': '⛈️',
-            'snow': '❄️',
-            'fog': '🌫️'
-        };
-
-        const icon = weatherMap[condition] || '🌤️';
-
-        if (data.results.forecast) {
-            data.results.forecast.forEach(day => {
-                const dateKey = day.date;
-                const dayCondition = day.condition;
-                const dayIcon = weatherMap[dayCondition] || '🌤️';
-                weatherCache[dateKey] = dayIcon;
-            });
-        }
-
-        if (!weatherCache[dateStr]) {
-            weatherCache[dateStr] = icon;
-        }
-
-        weatherQueue.forEach(item => {
-            const cached = weatherCache[item.dateStr] || '🌤️';
-            item.resolve(cached);
-        });
-        weatherQueue = [];
-
-        return weatherCache[dateStr] || '🌤️';
-
-    } catch (error) {
-        console.error('Erro ao buscar clima:', error);
-        const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
-        const randomIcon = fallback[Math.floor(Math.random() * fallback.length)];
-        weatherCache[dateStr] = randomIcon;
-        return randomIcon;
-    } finally {
-        isWeatherFetching = false;
-    }
-}
-
-function getWeatherIcon(dateStr) {
-    if (weatherCache[dateStr]) {
-        return weatherCache[dateStr];
-    }
-
-    const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
-    const hash = dateStr.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-    const tempIcon = fallback[hash % fallback.length];
-    weatherCache[dateStr] = tempIcon;
-
-    fetchRealWeather(dateStr).then(realIcon => {
-        if (realIcon) {
-            weatherCache[dateStr] = realIcon;
-            const dayNumber = document.querySelector(`.fc-day[data-date="${dateStr}"] .fc-daygrid-day-number`);
-            if (dayNumber) {
-                const existingIcon = dayNumber.querySelector('.weather-icon');
-                if (existingIcon) {
-                    existingIcon.textContent = realIcon;
-                } else {
-                    const span = document.createElement('span');
-                    span.className = 'weather-icon';
-                    span.textContent = realIcon;
-                    span.style.cssText = 'font-size:0.7rem;margin-left:4px;';
-                    dayNumber.appendChild(span);
-                }
-            }
-        }
-    });
-
-    return tempIcon;
-}
-
-// ================================================================
 //  SISTEMA DE PREÇOS
 // ================================================================
 function calculatePricePerDay(dateStr, dayIndex) {
@@ -544,7 +424,7 @@ function calculateTotalPrice(dates) {
 }
 
 // ================================================================
-//  SUPABASE - CARREGAR E SALVAR
+//  SUPABASE - FUNÇÕES
 // ================================================================
 async function loadData() {
     try {
@@ -1313,28 +1193,21 @@ async function submitBooking(e) {
 }
 
 // ================================================================
-//  🌤️ INICIALIZAÇÃO
+//  INICIALIZAÇÃO
 // ================================================================
 document.addEventListener('DOMContentLoaded', async function() {
-    // Pré-carrega clima para o mês atual
-    const today = new Date();
-    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    const dates = [];
-    let cur = new Date(monthStart);
-    while (cur < monthEnd) {
-        const ds = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
-        dates.push(ds);
-        cur.setDate(cur.getDate() + 1);
-    }
-    fetchRealWeather(dates[0] || getTodayStr());
-
+    // Verifica sessão
     await checkSession();
+
+    // Carrega dados
     await loadData();
+
+    // Atualiza displays
     updateCostsDisplay();
     updateRulesDisplay();
     updatePriceRulesDisplay();
 
+    // Toggle serviço
     const serviceToggle = document.getElementById('service-toggle');
     if (serviceToggle) {
         serviceToggle.addEventListener('click', async function() {
@@ -1348,6 +1221,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
+    // Calendário
     const calendarEl = document.getElementById('calendar');
     calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: 'dayGridMonth',
@@ -1375,21 +1249,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 badge.style.cssText = 'margin-left:4px;font-size:0.7rem;';
                 dayNumber.appendChild(badge);
             }
-            // 🌤️ CLIMA REAL
-            if (dayNumber && !dayNumber.querySelector('.weather-icon')) {
-                const weatherSpan = document.createElement('span');
-                weatherSpan.className = 'weather-icon';
-                weatherSpan.style.cssText = 'font-size:0.7rem;margin-left:4px;';
-                const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
-                const hash = dateStr.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-                weatherSpan.textContent = fallback[hash % fallback.length];
-                dayNumber.appendChild(weatherSpan);
-                fetchRealWeather(dateStr).then(realIcon => {
-                    if (realIcon && weatherSpan.parentNode) {
-                        weatherSpan.textContent = realIcon;
-                    }
-                });
-            }
+            // NÃO TEM ÍCONE DE CLIMA
         },
         datesSet: function(info) {
             updateMonthDisplay(info.view.currentStart);
@@ -1399,7 +1259,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     calendar.render();
     updateMonthDisplay(calendar.getDate());
 
+    // Galeria
     buildGallery();
+
+    // Reservas
     renderBookings();
     updateSummary();
 
@@ -1457,9 +1320,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         else this.value = v;
     });
 
-    console.log('✅ Sistema com Supabase + Clima Real ativado!');
+    console.log('✅ Versão otimizada sem clima real carregada!');
     console.log('📧 Login: proprietario@teste.com / 123456');
-    console.log('🌤️ Chave HG: fe343c06');
 });
 </script>
 </body>
