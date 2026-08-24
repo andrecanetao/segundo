@@ -302,7 +302,7 @@ try {
 } catch(e){ console.warn('Supabase não iniciado', e); }
 
 // ================================================================
-//  FALLBACK - LOCAL STORAGE
+//  FALLBACK - LOCAL STORAGE (APENAS FALLBACK)
 // ================================================================
 const LS_KEY = 'apt_v2_fallback';
 
@@ -461,16 +461,69 @@ function calculateTotalPrice(dates) {
 }
 
 // ================================================================
+//  🔴 FUNÇÃO PARA INICIALIZAR A TABELA CONFIG
+// ================================================================
+async function initConfigTable() {
+    try {
+        if (!supabaseClient) return false;
+        
+        // Verifica se existe a linha de configuração
+        const { data: existing, error: checkError } = await supabaseClient
+            .from('config')
+            .select('id')
+            .eq('id', '00000000-0000-0000-0000-000000000000')
+            .maybeSingle();
+        
+        if (checkError) throw checkError;
+        
+        // Se não existe, cria
+        if (!existing) {
+            console.log('🔄 Criando configuração inicial no Supabase...');
+            const { error: insertError } = await supabaseClient
+                .from('config')
+                .insert({
+                    id: '00000000-0000-0000-0000-000000000000',
+                    costs: costs,
+                    rules: rules,
+                    service_active: serviceActive,
+                    updated_at: new Date().toISOString()
+                });
+            
+            if (insertError) throw insertError;
+            console.log('✅ Configuração inicial criada!');
+            return true;
+        }
+        return true;
+    } catch (error) {
+        console.error('❌ Erro ao inicializar config:', error);
+        return false;
+    }
+}
+
+// ================================================================
 //  🔴 SUPABASE - FUNÇÕES CORRIGIDAS
 // ================================================================
 
 // LOAD DATA - CORRIGIDO
 async function loadData() {
     try {
+        // Primeiro, tenta garantir que a tabela config existe
+        await initConfigTable();
+        
         // Se o Supabase estiver disponível, carrega dele primeiro
         if (supabaseClient) {
             // 1. Carregar configurações do Supabase
-            const { data: configData } = await supabaseClient.from('config').select('*').limit(1).maybeSingle();
+            const { data: configData, error: configError } = await supabaseClient
+                .from('config')
+                .select('*')
+                .eq('id', '00000000-0000-0000-0000-000000000000')
+                .maybeSingle();
+            
+            if (configError) {
+                console.error('❌ Erro ao buscar config:', configError);
+                throw configError;
+            }
+            
             if (configData) {
                 if (configData.costs) costs = configData.costs;
                 if (configData.rules) rules = configData.rules;
@@ -479,31 +532,71 @@ async function loadData() {
                 saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
                 console.log('✅ Dados carregados do Supabase e cache atualizado');
             } else {
-                // Se não tem dados no Supabase, usa fallback
-                const fallback = loadLocalFallback();
-                if (fallback) {
-                    if (fallback.costs) costs = fallback.costs;
-                    if (fallback.rules) rules = fallback.rules;
-                    if (typeof fallback.serviceActive === 'boolean') serviceActive = fallback.serviceActive;
-                    if (fallback.galleryItems) galleryItems = fallback.galleryItems;
-                    if (fallback.holidays) holidays = fallback.holidays;
-                    console.log('⚠️ Usando dados do localStorage (fallback)');
+                console.warn('⚠️ Nenhum dado encontrado no Supabase, criando...');
+                // Cria a configuração inicial
+                const { error: insertError } = await supabaseClient
+                    .from('config')
+                    .insert({
+                        id: '00000000-0000-0000-0000-000000000000',
+                        costs: costs,
+                        rules: rules,
+                        service_active: serviceActive,
+                        updated_at: new Date().toISOString()
+                    });
+                
+                if (insertError) {
+                    console.error('❌ Erro ao criar config:', insertError);
+                    // Usa fallback
+                    const fallback = loadLocalFallback();
+                    if (fallback) {
+                        if (fallback.costs) costs = fallback.costs;
+                        if (fallback.rules) rules = fallback.rules;
+                        if (typeof fallback.serviceActive === 'boolean') serviceActive = fallback.serviceActive;
+                        if (fallback.galleryItems) galleryItems = fallback.galleryItems;
+                        if (fallback.holidays) holidays = fallback.holidays;
+                    }
+                } else {
+                    console.log('✅ Configuração inicial criada com sucesso!');
                 }
             }
 
             // 2. Carregar galeria
-            const { data: galleryData } = await supabaseClient.from('gallery').select('*').order('created_at');
-            if (galleryData?.length) galleryItems = galleryData;
+            const { data: galleryData, error: galleryError } = await supabaseClient
+                .from('gallery')
+                .select('*')
+                .order('created_at');
+            
+            if (galleryError) {
+                console.error('❌ Erro ao carregar galeria:', galleryError);
+            } else if (galleryData?.length) {
+                galleryItems = galleryData;
+            }
 
             // 3. Carregar feriados
-            const { data: holidaysData } = await supabaseClient.from('holidays').select('*').order('date');
-            if (holidaysData?.length) holidays = holidaysData;
+            const { data: holidaysData, error: holidaysError } = await supabaseClient
+                .from('holidays')
+                .select('*')
+                .order('date');
+            
+            if (holidaysError) {
+                console.error('❌ Erro ao carregar feriados:', holidaysError);
+            } else if (holidaysData?.length) {
+                holidays = holidaysData;
+            }
 
             // 4. Carregar reservas (apenas se logado)
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (session) {
-                const { data: bookingsData } = await supabaseClient.from('bookings').select('*').order('created_at', { ascending: false });
-                if (bookingsData) bookings = bookingsData;
+                const { data: bookingsData, error: bookingsError } = await supabaseClient
+                    .from('bookings')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                
+                if (bookingsError) {
+                    console.error('❌ Erro ao carregar reservas:', bookingsError);
+                } else if (bookingsData) {
+                    bookings = bookingsData;
+                }
             }
         } else {
             // Modo offline - carrega do localStorage
@@ -551,22 +644,54 @@ async function saveConfig() {
             return true;
         }
         
-        const { error } = await supabaseClient.from('config').upsert({
-            id: '00000000-0000-0000-0000-000000000000',
-            costs: costs,
-            rules: rules,
-            service_active: serviceActive,
-            updated_at: new Date().toISOString()
-        });
+        // Primeiro, verifica se existe a linha
+        const { data: existing, error: checkError } = await supabaseClient
+            .from('config')
+            .select('id')
+            .eq('id', '00000000-0000-0000-0000-000000000000')
+            .maybeSingle();
+        
+        if (checkError) {
+            console.error('❌ Erro ao verificar config:', checkError);
+            throw checkError;
+        }
+        
+        let error;
+        if (!existing) {
+            // Insere se não existe
+            const result = await supabaseClient
+                .from('config')
+                .insert({
+                    id: '00000000-0000-0000-0000-000000000000',
+                    costs: costs,
+                    rules: rules,
+                    service_active: serviceActive,
+                    updated_at: new Date().toISOString()
+                });
+            error = result.error;
+        } else {
+            // Atualiza se existe
+            const result = await supabaseClient
+                .from('config')
+                .update({
+                    costs: costs,
+                    rules: rules,
+                    service_active: serviceActive,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', '00000000-0000-0000-0000-000000000000');
+            error = result.error;
+        }
         
         if (error) throw error;
         
         // Atualiza cache local após salvar no Supabase
         saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
         console.log('✅ Configurações salvas no Supabase e cache local');
+        showNotification('Custos salvos e sincronizados!', 'success');
         return true;
     } catch (error) {
-        console.error('❌ Erro ao salvar:', error);
+        console.error('❌ Erro ao salvar config:', error);
         saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
         showNotification('Erro ao salvar na nuvem. Salvo localmente.', 'error');
         return false;
