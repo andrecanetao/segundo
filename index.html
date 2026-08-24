@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -250,16 +251,31 @@
         </div>
     </div>
 
+    <!-- ===== MODAL CORRIGIDO ===== -->
     <div class="confirmation-modal" id="confirmation-modal">
         <div class="modal-content">
             <h3><i class="fas fa-check-circle"></i> Confirmar Reserva</h3>
             <form id="booking-form">
-                <div class="form-group"><label>Nome Completo</label><input type="text" id="guest-name" placeholder="Seu nome" required /></div>
-                <div class="form-group"><label>Email</label><input type="email" id="guest-email" placeholder="seu@email.com" required /></div>
-                <div class="form-group"><label>Telefone</label><input type="tel" id="guest-phone" placeholder="(11) 99999-9999" required /></div>
-                <div class="form-group"><label>CPF/CNPJ</label><input type="text" id="guest-id" placeholder="000.000.000-00" required /></div>
+                <div class="form-group">
+                    <label>Nome Completo</label>
+                    <input type="text" id="guest-name" placeholder="Seu nome" required />
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="guest-email" placeholder="seu@email.com" required />
+                </div>
+                <div class="form-group">
+                    <label>Telefone</label>
+                    <input type="tel" id="guest-phone" placeholder="(11) 99999-9999" required />
+                </div>
+                <div class="form-group">
+                    <label>CPF/CNPJ</label>
+                    <input type="text" id="guest-id" placeholder="000.000.000-00" required />
+                </div>
                 <div class="modal-actions">
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Confirmar</button>
+                    <button type="button" class="btn btn-primary" id="btn-confirm-booking">
+                        <i class="fas fa-check"></i> Confirmar
+                    </button>
                     <button type="button" class="btn btn-cancel" id="modal-cancel">Cancelar</button>
                 </div>
             </form>
@@ -645,7 +661,7 @@ async function handleChangePassword() {
 }
 
 // ================================================================
-//  RENDER
+//  RENDER BOOKINGS
 // ================================================================
 function renderBookings() {
     const container = document.getElementById('bookings-list');
@@ -730,6 +746,9 @@ window.cancelBooking = async function(id) {
     showNotification('Reserva cancelada.', 'success');
 };
 
+// ================================================================
+//  CALENDÁRIO
+// ================================================================
 function updateCalendarEvents() {
     if (!calendar) return;
     calendar.getEvents().forEach(e => e.remove());
@@ -1127,31 +1146,59 @@ function closeModal() {
     document.getElementById('confirmation-modal').style.display = 'none';
 }
 
+// ================================================================
+//  RESERVAR - CORRIGIDO
+// ================================================================
+
+// Evento para o botão Confirmar
+document.getElementById('btn-confirm-booking').addEventListener('click', function(e) {
+    e.preventDefault();
+    submitBooking(e);
+});
+
 async function submitBooking(e) {
     e.preventDefault();
+
     const name = document.getElementById('guest-name').value.trim();
     const email = document.getElementById('guest-email').value.trim();
     const phone = document.getElementById('guest-phone').value.trim();
     const gid = document.getElementById('guest-id').value.trim();
+
     if (!name || !email || !phone || !gid) {
-        showNotification('Preencha todos os campos', 'error');
+        showNotification('Preencha todos os campos.', 'error');
         return;
     }
+
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showNotification('Email inválido', 'error');
+        showNotification('Email inválido.', 'error');
         return;
     }
+
     const btn = document.getElementById('btn-confirm-booking');
     btn.disabled = true;
     btn.innerHTML = '<span class="loading-spinner"></span> Enviando...';
-    const d1 = parseDate(checkinDate), d2 = parseDate(checkoutDate);
-    const dates = [];
-    let cur = new Date(d1);
-    while (cur < d2) {
-        dates.push(`${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`);
-        cur.setDate(cur.getDate() + 1);
+
+    const d1 = parseDate(checkinDate);
+    const d2 = parseDate(checkoutDate);
+    if (!d1 || !d2) {
+        showNotification('Datas inválidas.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check"></i> Confirmar';
+        return;
     }
-    const r = calculateTotalPrice(dates);
+
+    const dates = [];
+    let current = new Date(d1);
+    while (current < d2) {
+        const y = current.getFullYear();
+        const m = String(current.getMonth() + 1).padStart(2, '0');
+        const d = String(current.getDate()).padStart(2, '0');
+        dates.push(`${y}-${m}-${d}`);
+        current.setDate(current.getDate() + 1);
+    }
+
+    const result = calculateTotalPrice(dates);
+
     const newBooking = {
         id: generateId(),
         guest_name: name,
@@ -1159,10 +1206,11 @@ async function submitBooking(e) {
         guest_phone: phone,
         guest_id: gid,
         dates: dates,
-        total: r.total,
+        total: result.total,
         status: 'pending',
         created_at: new Date().toISOString()
     };
+
     try {
         if (supabaseClient) {
             const { error } = await supabaseClient.from('bookings').insert(newBooking);
@@ -1177,15 +1225,9 @@ async function submitBooking(e) {
         updateCalendarEvents();
         updateSummary();
         showNotification(`Reserva solicitada, ${escapeHtml(name)}! Aguarde confirmação.`, 'success');
-        if (supabaseClient) {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session) {
-                await loadData();
-                renderBookings();
-            }
-        }
-    } catch (err) {
-        showNotification('Erro ao reservar: ' + err.message, 'error');
+        renderBookings();
+    } catch (error) {
+        showNotification('Erro ao fazer reserva: ' + error.message, 'error');
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-check"></i> Confirmar';
@@ -1196,18 +1238,12 @@ async function submitBooking(e) {
 //  INICIALIZAÇÃO
 // ================================================================
 document.addEventListener('DOMContentLoaded', async function() {
-    // Verifica sessão
     await checkSession();
-
-    // Carrega dados
     await loadData();
-
-    // Atualiza displays
     updateCostsDisplay();
     updateRulesDisplay();
     updatePriceRulesDisplay();
 
-    // Toggle serviço
     const serviceToggle = document.getElementById('service-toggle');
     if (serviceToggle) {
         serviceToggle.addEventListener('click', async function() {
@@ -1221,7 +1257,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
-    // Calendário
     const calendarEl = document.getElementById('calendar');
     calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: 'dayGridMonth',
@@ -1249,7 +1284,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 badge.style.cssText = 'margin-left:4px;font-size:0.7rem;';
                 dayNumber.appendChild(badge);
             }
-            // NÃO TEM ÍCONE DE CLIMA
         },
         datesSet: function(info) {
             updateMonthDisplay(info.view.currentStart);
@@ -1259,14 +1293,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     calendar.render();
     updateMonthDisplay(calendar.getDate());
 
-    // Galeria
     buildGallery();
-
-    // Reservas
     renderBookings();
     updateSummary();
 
-    // Event listeners
+    // Event Listeners
     document.getElementById('prev-month').addEventListener('click', () => calendar.prev());
     document.getElementById('next-month').addEventListener('click', () => calendar.next());
     document.getElementById('today').addEventListener('click', () => calendar.today());
@@ -1286,7 +1317,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.getElementById('owner-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleOwnerLogin(); });
 
     document.getElementById('btn-book').addEventListener('click', openBookingModal);
-    document.getElementById('booking-form').addEventListener('submit', submitBooking);
     document.getElementById('modal-cancel').addEventListener('click', closeModal);
 
     document.getElementById('btn-edit-costs').addEventListener('click', showEditCosts);
@@ -1320,7 +1350,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         else this.value = v;
     });
 
-    console.log('✅ Versão otimizada sem clima real carregada!');
+    console.log('✅ Versão corrigida - botão Confirmar funcionando!');
     console.log('📧 Login: proprietario@teste.com / 123456');
 });
 </script>
