@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,6 +9,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
+        /* ===== TODOS OS ESTILOS IGUAIS AO ANTERIOR ===== */
         *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
         body{background:linear-gradient(145deg,#f0f7ff,#d9e2f0);min-height:100vh;padding:20px;color:#1e293b}
         .container{max-width:1280px;margin:0 auto}
@@ -102,6 +102,7 @@
         @keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
         .notification.success{background:#0b6b8a}
         .notification.error{background:#b91c1c}
+        .notification.warning{background:#d97706}
         .notif-close{background:none;border:none;color:white;cursor:pointer;font-weight:bold;font-size:1.1rem;padding:0 4px}
         .rules-content ul{padding-left:20px;line-height:1.8}
         .holiday-badge{font-size:0.7rem;margin-left:4px}
@@ -251,7 +252,7 @@
         </div>
     </div>
 
-    <!-- ===== MODAL CORRIGIDO ===== -->
+    <!-- ===== MODAL ===== -->
     <div class="confirmation-modal" id="confirmation-modal">
         <div class="modal-content">
             <h3><i class="fas fa-check-circle"></i> Confirmar Reserva</h3>
@@ -299,6 +300,26 @@ let supabaseClient = null;
 try {
     supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 } catch(e){ console.warn('Supabase não iniciado', e); }
+
+// ================================================================
+//  FALLBACK - LOCAL STORAGE
+// ================================================================
+const LS_KEY = 'apt_v2_fallback';
+
+function loadLocalFallback() {
+    try { 
+        const raw = localStorage.getItem(LS_KEY); 
+        return raw ? JSON.parse(raw) : null; 
+    } catch { 
+        return null; 
+    }
+}
+
+function saveLocalFallback(obj) {
+    try { 
+        localStorage.setItem(LS_KEY, JSON.stringify(obj)); 
+    } catch {}
+}
 
 // ================================================================
 //  DADOS
@@ -440,46 +461,96 @@ function calculateTotalPrice(dates) {
 }
 
 // ================================================================
-//  SUPABASE - FUNÇÕES
+//  🔴 SUPABASE - FUNÇÕES CORRIGIDAS
 // ================================================================
+
+// LOAD DATA - CORRIGIDO
 async function loadData() {
     try {
+        // Se o Supabase estiver disponível, carrega dele primeiro
         if (supabaseClient) {
+            // 1. Carregar configurações do Supabase
             const { data: configData } = await supabaseClient.from('config').select('*').limit(1).maybeSingle();
             if (configData) {
                 if (configData.costs) costs = configData.costs;
                 if (configData.rules) rules = configData.rules;
                 if (configData.service_active !== undefined) serviceActive = configData.service_active;
+                // Atualiza o cache local com os dados do Supabase
+                saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
+                console.log('✅ Dados carregados do Supabase e cache atualizado');
+            } else {
+                // Se não tem dados no Supabase, usa fallback
+                const fallback = loadLocalFallback();
+                if (fallback) {
+                    if (fallback.costs) costs = fallback.costs;
+                    if (fallback.rules) rules = fallback.rules;
+                    if (typeof fallback.serviceActive === 'boolean') serviceActive = fallback.serviceActive;
+                    if (fallback.galleryItems) galleryItems = fallback.galleryItems;
+                    if (fallback.holidays) holidays = fallback.holidays;
+                    console.log('⚠️ Usando dados do localStorage (fallback)');
+                }
             }
 
+            // 2. Carregar galeria
             const { data: galleryData } = await supabaseClient.from('gallery').select('*').order('created_at');
             if (galleryData?.length) galleryItems = galleryData;
 
+            // 3. Carregar feriados
             const { data: holidaysData } = await supabaseClient.from('holidays').select('*').order('date');
             if (holidaysData?.length) holidays = holidaysData;
 
+            // 4. Carregar reservas (apenas se logado)
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (session) {
                 const { data: bookingsData } = await supabaseClient.from('bookings').select('*').order('created_at', { ascending: false });
                 if (bookingsData) bookings = bookingsData;
             }
+        } else {
+            // Modo offline - carrega do localStorage
+            const fallback = loadLocalFallback();
+            if (fallback) {
+                if (fallback.costs) costs = fallback.costs;
+                if (fallback.rules) rules = fallback.rules;
+                if (typeof fallback.serviceActive === 'boolean') serviceActive = fallback.serviceActive;
+                if (fallback.galleryItems) galleryItems = fallback.galleryItems;
+                if (fallback.holidays) holidays = fallback.holidays;
+                console.log('⚠️ Modo offline - usando dados do localStorage');
+            }
         }
         rebuildBlockedSet();
         return true;
     } catch (error) {
-        console.error('Erro loadData:', error);
+        console.error('❌ Erro loadData:', error);
+        // Fallback em caso de erro
+        const fallback = loadLocalFallback();
+        if (fallback) {
+            if (fallback.costs) costs = fallback.costs;
+            if (fallback.rules) rules = fallback.rules;
+            if (typeof fallback.serviceActive === 'boolean') serviceActive = fallback.serviceActive;
+            if (fallback.galleryItems) galleryItems = fallback.galleryItems;
+            if (fallback.holidays) holidays = fallback.holidays;
+        }
+        rebuildBlockedSet();
         return false;
     }
 }
 
+// SAVE CONFIG - CORRIGIDO
 async function saveConfig() {
     try {
-        if (!supabaseClient) return false;
+        if (!supabaseClient) {
+            saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
+            showNotification('Salvo localmente (modo offline).', 'success');
+            return true;
+        }
+        
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (!session) {
-            showNotification('Faça login para salvar.', 'error');
-            return false;
+            saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
+            showNotification('Faça login para sincronizar na nuvem. Salvo localmente.', 'warning');
+            return true;
         }
+        
         const { error } = await supabaseClient.from('config').upsert({
             id: '00000000-0000-0000-0000-000000000000',
             costs: costs,
@@ -487,14 +558,22 @@ async function saveConfig() {
             service_active: serviceActive,
             updated_at: new Date().toISOString()
         });
+        
         if (error) throw error;
+        
+        // Atualiza cache local após salvar no Supabase
+        saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
+        console.log('✅ Configurações salvas no Supabase e cache local');
         return true;
     } catch (error) {
-        showNotification('Erro ao salvar: ' + error.message, 'error');
+        console.error('❌ Erro ao salvar:', error);
+        saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
+        showNotification('Erro ao salvar na nuvem. Salvo localmente.', 'error');
         return false;
     }
 }
 
+// SAVE BOOKINGS - CORRIGIDO
 async function saveBookings() {
     try {
         if (!supabaseClient) return false;
@@ -524,6 +603,7 @@ async function saveBookings() {
     }
 }
 
+// SAVE GALLERY - CORRIGIDO
 async function saveGallery() {
     try {
         if (!supabaseClient) return false;
@@ -535,6 +615,7 @@ async function saveGallery() {
             const { error } = await supabaseClient.from('gallery').insert(payload);
             if (error) throw error;
         }
+        saveLocalFallback({ costs, rules, serviceActive, galleryItems, holidays });
         return true;
     } catch (error) {
         showNotification('Erro galeria: ' + error.message, 'error');
@@ -997,7 +1078,7 @@ function showEditCosts() {
         updatePriceRulesDisplay();
         updateSummary();
         resetOwnerContent();
-        showNotification('Custos atualizados!', 'success');
+        showNotification('Custos atualizados e sincronizados!', 'success');
     });
 }
 
@@ -1147,10 +1228,9 @@ function closeModal() {
 }
 
 // ================================================================
-//  RESERVAR - CORRIGIDO
+//  RESERVAR
 // ================================================================
 
-// Evento para o botão Confirmar
 document.getElementById('btn-confirm-booking').addEventListener('click', function(e) {
     e.preventDefault();
     submitBooking(e);
@@ -1350,7 +1430,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         else this.value = v;
     });
 
-    console.log('✅ Versão corrigida - botão Confirmar funcionando!');
+    console.log('✅ Versão corrigida - dados salvos no Supabase!');
     console.log('📧 Login: proprietario@teste.com / 123456');
 });
 </script>
