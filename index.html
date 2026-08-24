@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Aluguel de Apartamento - V2 com Clima Real</title>
+    <title>Aluguel de Apartamento</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        /* ===== TODOS OS ESTILOS IGUAIS ===== */
+        /* ===== ESTILOS RESETADOS E SIMPLIFICADOS ===== */
         *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
         body{background:linear-gradient(145deg,#f0f7ff,#d9e2f0);min-height:100vh;padding:20px;color:#1e293b}
         .container{max-width:1280px;margin:0 auto}
@@ -17,11 +18,10 @@
         .owner-login{margin-left:auto}
         .owner-login-form{display:flex;gap:8px;background:#f1f5f9;padding:6px 12px 6px 16px;border-radius:40px;align-items:center;flex-wrap:wrap}
         .owner-login-form input{border:none;background:transparent;padding:8px 0;font-size:0.95rem;outline:none;min-width:120px}
-        .owner-login-form button{background:#0b6b8a;color:#fff;border:none;padding:8px 18px;border-radius:40px;font-weight:600;cursor:pointer;transition:0.2s}
+        .owner-login-form button{background:#0b6b8a;color:#fff;border:none;padding:8px 18px;border-radius:40px;font-weight:600;cursor:pointer}
         .owner-login-form button:hover{background:#09536b}
         .owner-logged-in{display:flex;align-items:center;gap:12px;background:#e6f0f5;padding:8px 20px 8px 16px;border-radius:40px}
         .owner-logged-in .btn-cancel{background:#b91c1c;color:#fff;border:none;padding:6px 14px;border-radius:30px;cursor:pointer;font-weight:600}
-        .owner-logged-in .btn-cancel:hover{background:#991b1b}
         .content-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
         @media(max-width:1000px){.content-grid{grid-template-columns:1fr}}
         .calendar-card,.booking-summary,.card,.gallery-card,.rules-card,.owner-panel{background:white;border-radius:24px;padding:24px;box-shadow:0 8px 32px rgba(0,0,0,0.06)}
@@ -29,34 +29,22 @@
         .calendar-header h2{color:#0b6b8a;font-size:1.3rem;display:flex;align-items:center;gap:8px}
         .calendar-header h2 .month-display{font-size:0.9rem;font-weight:400;margin-left:8px;color:#475569}
         .calendar-controls{display:flex;gap:8px}
-        .calendar-controls button{background:#f1f5f9;border:none;padding:8px 16px;border-radius:30px;font-weight:600;color:#1e293b;cursor:pointer;transition:0.2s}
-        .calendar-controls button:hover{background:#e2e8f0}
-        .fc-daygrid-body tr:nth-child(even){background-color:rgba(225,235,245,0.5)}
-        .fc-daygrid-body tr:nth-child(odd){background-color:rgba(240,246,252,0.3)}
+        .calendar-controls button{background:#f1f5f9;border:none;padding:8px 16px;border-radius:30px;font-weight:600;color:#1e293b;cursor:pointer}
         .fc-daygrid-day{cursor:pointer}
         .fc-daygrid-day-number{font-weight:600}
         .fc-daygrid-day.fc-day-sat,.fc-daygrid-day.fc-day-sun{background-color:rgba(251,191,36,0.08)!important}
-        .fc-daygrid-day.fc-day-past{opacity:0.5;cursor:not-allowed!important}
-        .fc-daygrid-day.fc-day-blocked{opacity:0.6;cursor:not-allowed!important}
         .price-details{background:#f8fafc;border-radius:16px;padding:16px}
         .price-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e2e8f0}
         .price-row.total{border-top:2px solid #0b6b8a;border-bottom:none;margin-top:8px;padding-top:14px;font-weight:700;color:#0b6b8a}
-        .price-row.discount{color:#15803d;background:#dcfce7;border-radius:8px;padding:8px 12px;margin:4px 0}
-        .price-row.surcharge{color:#b91c1c;background:#fee2e2;border-radius:8px;padding:8px 12px;margin:4px 0}
-        .discount-badge{background:#15803d;color:white;padding:2px 10px;border-radius:20px;font-size:0.8rem}
-        .surcharge-badge{background:#b91c1c;color:white;padding:2px 10px;border-radius:20px;font-size:0.8rem}
-        .btn{padding:12px 28px;border:none;border-radius:40px;font-weight:600;cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:8px}
-        .btn:disabled{opacity:0.6;cursor:not-allowed;transform:none!important}
+        .btn{padding:12px 28px;border:none;border-radius:40px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
         .btn-primary{background:#0b6b8a;color:white}
-        .btn-primary:hover:not(:disabled){background:#09536b;transform:translateY(-2px);box-shadow:0 8px 20px rgba(11,107,138,0.3)}
+        .btn-primary:hover{background:#09536b}
         .btn-secondary{background:#e2e8f0;color:#1e293b}
-        .btn-secondary:hover:not(:disabled){background:#cbd5e1}
+        .btn-secondary:hover{background:#cbd5e1}
         .btn-cancel{background:#b91c1c;color:white}
-        .btn-cancel:hover:not(:disabled){background:#991b1b}
+        .btn-cancel:hover{background:#991b1b}
         .btn-success{background:#15803d;color:white}
-        .btn-success:hover:not(:disabled){background:#166534}
-        .btn-toggle{background:#f1f5f9;color:#1e293b;border:2px solid #cbd5e1}
-        .btn-toggle.active{background:#0b6b8a;color:white;border-color:#0b6b8a}
+        .btn-success:hover{background:#166534}
         .costs-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
         .cost-item{background:#f8fafc;padding:16px;border-radius:12px;text-align:center;border:1px solid #e2e8f0}
         .cost-item i{font-size:2rem;color:#0b6b8a}
@@ -65,28 +53,22 @@
         .gallery-container{position:relative;border-radius:16px;overflow:hidden;background:#f1f5f9;aspect-ratio:16/9;margin:12px 0}
         .gallery-slide{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;transition:opacity 0.6s ease;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center}
         .gallery-slide.active{opacity:1}
-        .gallery-btn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.85);border:none;width:40px;height:40px;border-radius:50%;font-size:1.2rem;cursor:pointer;z-index:5;transition:0.2s}
-        .gallery-btn:hover{background:white}
+        .gallery-btn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.7);border:none;width:40px;height:40px;border-radius:50%;font-size:1.2rem;cursor:pointer;z-index:5}
         .gallery-btn.prev{left:12px}
         .gallery-btn.next{right:12px}
         .gallery-dots{display:flex;justify-content:center;gap:8px;margin-top:12px}
-        .gallery-dot{width:10px;height:10px;border-radius:50%;background:#cbd5e1;cursor:pointer;transition:0.2s}
+        .gallery-dot{width:10px;height:10px;border-radius:50%;background:#cbd5e1;cursor:pointer}
         .gallery-dot.active{background:#0b6b8a;width:14px;height:14px}
         .owner-panel{display:none;margin-top:24px;border:2px solid #0b6b8a}
         .owner-controls{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
-        .owner-controls .btn{flex:0 1 auto}
-        .owner-controls .btn.active-tab{background:#0b6b8a;color:white}
         .owner-form{background:#f8fafc;padding:20px;border-radius:16px;margin-top:16px}
         .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
         @media(max-width:600px){.form-row{grid-template-columns:1fr}}
         .form-group-owner{display:flex;flex-direction:column}
         .form-group-owner label{font-weight:600;margin-bottom:4px;font-size:0.9rem}
-        .form-group-owner input,.form-group-owner select,.form-group-owner textarea{padding:10px 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:0.95rem;outline:none;background:white}
-        .form-group-owner input:focus{border-color:#0b6b8a;box-shadow:0 0 0 3px rgba(11,107,138,0.15)}
-        .form-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:12px}
+        .form-group-owner input,.form-group-owner select{padding:10px 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:0.95rem;background:white}
         .bookings-list{max-height:400px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:12px;padding:8px;background:#f8fafc}
         .booking-item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e2e8f0}
-        .booking-item:last-child{border-bottom:none}
         .confirmation-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);z-index:1000;justify-content:center;align-items:center;padding:20px}
         .modal-content{background:white;border-radius:24px;padding:32px;max-width:480px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
         .modal-content h3{color:#0b6b8a;text-align:center;margin-bottom:20px}
@@ -94,46 +76,33 @@
         .form-group label{display:block;font-weight:600;margin-bottom:4px}
         .form-group input{width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:0.95rem}
         .modal-actions{display:flex;gap:12px;margin-top:20px;justify-content:flex-end}
-        .notification{position:fixed;top:24px;right:24px;padding:14px 24px;border-radius:40px;color:white;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.15);z-index:2000;display:none;align-items:center;gap:12px;animation:slideIn 0.3s ease;max-width:400px}
-        @keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
-        .notification.success{background:#0b6b8a}
-        .notification.error{background:#b91c1c}
-        .notif-close{background:none;border:none;color:white;cursor:pointer;font-weight:bold;font-size:1.1rem;padding:0 4px}
+        .notification{position:fixed;top:24px;right:24px;padding:14px 24px;border-radius:40px;color:white;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.15);z-index:2000;display:none;align-items:center;gap:12px}
+        .success{background:#0b6b8a}
+        .error{background:#b91c1c}
+        .notif-close{background:none;border:none;color:white;cursor:pointer;font-weight:bold;font-size:1.1rem}
         .rules-content ul{padding-left:20px;line-height:1.8}
         .selection-info{display:flex;flex-wrap:wrap;gap:12px;background:#f1f5f9;padding:16px;border-radius:12px;margin-bottom:16px}
-        .status-badge{padding:2px 10px;border-radius:20px;font-size:0.75rem;font-weight:600}
-        .status-badge.pending{background:#fef3c7;color:#b45309}
-        .status-badge.confirmed{background:#dcfce7;color:#15803d}
-        .status-badge.canceled{background:#fee2e2;color:#b91c1c}
         .service-toggle-area{display:flex;align-items:center;gap:12px;background:#f8fafc;padding:12px 16px;border-radius:12px;margin-top:8px;border:1px solid #e2e8f0}
-        .internet, [id*="internet"], #internet-cost { display: none !important; }
-        .loading-spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.6s linear infinite}
-        @keyframes spin{to{transform:rotate(360deg)}}
-        .weather-icon{font-size:0.7rem;margin-left:4px;display:inline-block}
-        .holiday-badge{font-size:0.7rem;margin-left:4px}
-        @media(max-width:640px){header{flex-direction:column;align-items:stretch}.owner-login{margin-left:0}.owner-login-form{flex-wrap:wrap;justify-content:center}.form-row{grid-template-columns:1fr}.selection-info{flex-direction:column;align-items:center}}
+        @media(max-width:640px){header{flex-direction:column;align-items:stretch}.owner-login{margin-left:0}.owner-login-form{flex-wrap:wrap;justify-content:center}.form-row{grid-template-columns:1fr}}
     </style>
 </head>
 <body>
 <div class="container">
+
     <header>
         <div class="logo">
             <i class="fas fa-umbrella-beach"></i>
-            <div>
-                <h1>Seu Apartamento</h1>
-                <p>Litoral · Aluguel inteligente · com clima real</p>
-            </div>
+            <div><h1>Seu Apartamento</h1><p>Litoral · Aluguel inteligente</p></div>
         </div>
         <div class="owner-login" id="owner-login-container">
             <div class="owner-login-form" id="login-form">
-                <input type="email" id="owner-email" placeholder="Email" autocomplete="email" />
-                <input type="password" id="owner-password" placeholder="Senha" autocomplete="current-password" />
+                <input type="password" id="owner-password" placeholder="Senha" />
                 <button id="btn-owner-login"><i class="fas fa-lock"></i> Entrar</button>
-                <button id="btn-register" style="background:#6b7280;padding:8px 14px;font-size:0.85rem">Cadastrar</button>
+                <button id="btn-reset-password" style="background:#6b7280;padding:8px 14px;font-size:0.85rem">Resetar</button>
             </div>
             <div class="owner-logged-in" id="logged-in-info" style="display:none;">
                 <i class="fas fa-user-shield"></i>
-                <span id="owner-email-display"></span>
+                <span>Proprietário</span>
                 <button id="btn-owner-logout" class="btn-cancel">Sair</button>
             </div>
         </div>
@@ -143,11 +112,14 @@
         <div>
             <div class="calendar-card">
                 <div class="calendar-header">
-                    <h2><i class="fas fa-calendar-alt"></i> Calendário <span class="month-display" id="current-month-year">• Carregando...</span></h2>
+                    <h2>
+                        <i class="fas fa-calendar-alt"></i> Calendário
+                        <span class="month-display" id="current-month-year">• Carregando...</span>
+                    </h2>
                     <div class="calendar-controls">
-                        <button id="prev-month" aria-label="Mês anterior"><i class="fas fa-chevron-left"></i></button>
+                        <button id="prev-month"><i class="fas fa-chevron-left"></i></button>
                         <button id="today">Hoje</button>
-                        <button id="next-month" aria-label="Próximo mês"><i class="fas fa-chevron-right"></i></button>
+                        <button id="next-month"><i class="fas fa-chevron-right"></i></button>
                     </div>
                 </div>
                 <div id="calendar"></div>
@@ -160,15 +132,14 @@
                     <span>🚪 Check-out: <span id="checkout-display">—</span></span>
                     <span>📅 Diárias: <span id="nights-display">0</span></span>
                 </div>
-                <div class="price-details" id="price-details">
+                <div class="price-details">
                     <div class="price-row"><span>Valor base das diárias</span><span id="base-rate">—</span></div>
-                    <div class="price-row discount" id="discount-row" style="display:none;"><span>📉 Desconto progressivo</span><span class="discount-badge" id="discount-badge">-R$ 0</span></div>
-                    <div class="price-row surcharge" id="surcharge-row" style="display:none;"><span>📈 Acréscimo feriado</span><span class="surcharge-badge" id="surcharge-badge">+R$ 0</span></div>
+                    <div class="price-row discount" id="discount-row" style="display:none;"><span>📉 Desconto</span><span class="discount-badge" id="discount-badge"></span></div>
                     <div class="price-row"><span>🧹 Limpeza</span><span id="cleaning-fee">—</span></div>
-                    <div class="price-row" id="service-row"><span>🛏️ Serviço (roupas) <small id="service-detail"></small></span><span id="service-fee">—</span></div>
+                    <div class="price-row" id="service-row"><span>🛏️ Serviço (roupas)</span><span id="service-fee">—</span></div>
                     <div class="price-row total"><span>💰 Total</span><span id="total-price">—</span></div>
                 </div>
-                <div class="actions" style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
+                <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
                     <button class="btn btn-primary" id="btn-book"><i class="fas fa-check"></i> Reservar</button>
                     <button class="btn btn-secondary" id="btn-clear"><i class="fas fa-eraser"></i> Limpar</button>
                 </div>
@@ -184,25 +155,18 @@
                     <div class="cost-item"><i class="fas fa-broom"></i><h3>Limpeza</h3><p id="cost-cleaning">R$ 150</p></div>
                     <div class="cost-item service" id="service-card-item"><i class="fas fa-tshirt"></i><h3>Serviço</h3><p id="cost-service">R$ 80</p></div>
                 </div>
-                <div style="margin-top:12px;font-size:0.85rem;color:#475569;background:#f1f5f9;padding:12px;border-radius:8px;line-height:1.8;" id="price-rules-text">
-                    <i class="fas fa-info-circle"></i> <strong>Regras de preço:</strong><br>
-                    <span>Diária base: <span id="rule-daily-value">R$ 350</span></span><br>
-                    <span>Dias de semana (desconto progressivo): 1ª: <span id="rule-w1">R$ 350</span> | 2ª: <span id="rule-w2">R$ 325</span> | 3ª: <span id="rule-w3">R$ 300</span> | 4ª: <span id="rule-w4">R$ 275</span> | 5ª+: <span id="rule-w5">R$ 300</span></span><br>
-                    <span>Feriados: <span id="rule-holiday-value">R$ 400</span> | FDS: <span id="rule-weekend-value">R$ 350</span></span><br>
-                    <span>🧹 Limpeza grátis ≥ 5 diárias · Serviço por diária</span>
-                </div>
-                <div class="service-toggle-area" style="margin-top:12px;">
-                    <label><i class="fas fa-tshirt"></i> Serviço de roupas</label>
-                    <button id="service-toggle" class="btn btn-toggle active">✅ Ativo</button>
-                    <span class="toggle-desc">(R$ <span id="service-price-display">80</span>/diária)</span>
+                <div style="margin-top:12px;font-size:0.85rem;color:#475569;background:#f1f5f9;padding:12px;border-radius:8px;">
+                    <strong>Desconto progressivo (dias de semana):</strong><br>
+                    1ª: R$350 | 2ª: R$325 | 3ª: R$300 | 4ª: R$275 | 5ª+: R$300<br>
+                    Limpeza grátis ≥ 5 diárias · Serviço por diária
                 </div>
             </div>
 
             <div class="gallery-card" style="margin-top:24px;">
                 <h2><i class="fas fa-images"></i> Galeria</h2>
                 <div class="gallery-container" id="gallery-container">
-                    <button class="gallery-btn prev" id="gallery-prev" aria-label="Anterior">‹</button>
-                    <button class="gallery-btn next" id="gallery-next" aria-label="Próximo">›</button>
+                    <button class="gallery-btn prev" id="gallery-prev">‹</button>
+                    <button class="gallery-btn next" id="gallery-next">›</button>
                 </div>
                 <div class="gallery-dots" id="gallery-dots"></div>
             </div>
@@ -220,69 +184,51 @@
             <button class="btn btn-secondary" id="btn-edit-costs"><i class="fas fa-edit"></i> Custos</button>
             <button class="btn btn-secondary" id="btn-manage-rules"><i class="fas fa-file-contract"></i> Regras</button>
             <button class="btn btn-secondary" id="btn-manage-gallery"><i class="fas fa-photo-video"></i> Galeria</button>
-            <button class="btn btn-secondary" id="btn-change-password"><i class="fas fa-key"></i> Senha</button>
         </div>
         <div id="owner-content"><h3>Reservas</h3><div class="bookings-list" id="bookings-list"></div></div>
     </div>
 
     <div class="confirmation-modal" id="confirmation-modal">
         <div class="modal-content">
-            <h3><i class="fas fa-check-circle"></i> Confirmar Reserva</h3>
+            <h3>Confirmar Reserva</h3>
             <form id="booking-form">
-                <div class="form-group"><label>Nome Completo</label><input type="text" id="guest-name" required autocomplete="name" /></div>
-                <div class="form-group"><label>Email</label><input type="email" id="guest-email" required autocomplete="email" /></div>
-                <div class="form-group"><label>Telefone</label><input type="tel" id="guest-phone" placeholder="(11) 99999-9999" required autocomplete="tel" /></div>
-                <div class="form-group"><label>CPF</label><input type="text" id="guest-id" placeholder="000.000.000-00" required /></div>
+                <div class="form-group"><label>Nome</label><input type="text" id="guest-name" required /></div>
+                <div class="form-group"><label>Email</label><input type="email" id="guest-email" required /></div>
+                <div class="form-group"><label>Telefone</label><input type="tel" id="guest-phone" required /></div>
+                <div class="form-group"><label>CPF</label><input type="text" id="guest-id" required /></div>
                 <div class="modal-actions">
-                    <button type="submit" class="btn btn-primary" id="btn-confirm-booking"><i class="fas fa-check"></i> Confirmar</button>
+                    <button type="submit" class="btn btn-primary">Confirmar</button>
                     <button type="button" class="btn btn-cancel" id="modal-cancel">Cancelar</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="notification" id="notification"><span id="notif-text"></span><button class="notif-close" id="notif-close">×</button></div>
+    <div class="notification" id="notification">
+        <span id="notif-text"></span>
+        <button class="notif-close" id="notif-close">×</button>
+    </div>
 </div>
 
 <script>
 // ================================================================
-//  🔴 SUPABASE CONFIG
+//  VERSÃO 100% OFFLINE - NÃO DEPENDE DE SUPABASE
 // ================================================================
-const SUPABASE_URL = 'https://xunrfzzeqsizezuxgesg.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1bnJmenplcXNpemV6dXhnZXNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NzYxNTEsImV4cCI6MjEwMjU1MjE1MX0.VI-EkDFMWy-RAVXiJ4GjsgwbhnAK0R6R6RjBf2gsBr4';
-
-// ================================================================
-//  🌤️ HG WEATHER - CLIMA REAL
-// ================================================================
-const HG_WEATHER_KEY = 'fe343c06';
-const WEATHER_CITY = 'Maitinga,SP'; // ALTERE PARA SUA CIDADE
-
-let weatherCache = {};
-let isWeatherFetching = false;
-let weatherQueue = [];
-
-// ================================================================
-//  INICIALIZAR SUPABASE
-// ================================================================
-let supabaseClient = null;
-try {
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-} catch(e){ console.warn('Supabase não iniciado, usando modo offline', e); }
-
-const LS_KEY = 'apt_v2_fallback';
-function loadLocalFallback(){
-    try { const raw=localStorage.getItem(LS_KEY); return raw?JSON.parse(raw):null; } catch { return null; }
-}
-function saveLocalFallback(obj){
-    try { localStorage.setItem(LS_KEY, JSON.stringify(obj)); } catch {}
-}
 
 // ================================================================
 //  DADOS
 // ================================================================
-let costs = { daily: 350, cleaning: 150, service: 80, holiday: 400 };
-let serviceActive = true;
-let rules = ["Check-in a partir das 15h00","Check-out até as 11h00","Máximo de 6 hóspedes","Não é permitido animais","Festas não permitidas","Silêncio após 22h","Manter o imóvel limpo","Documentação obrigatória"];
+let costs = { daily: 350, cleaning: 150, service: 80, internet: 30, holiday: 400 };
+let rules = [
+    "Check-in a partir das 15h00",
+    "Check-out até as 11h00",
+    "Máximo de 6 hóspedes",
+    "Não é permitido animais",
+    "Festas não permitidas",
+    "Silêncio após 22h",
+    "Manter o imóvel limpo",
+    "Documentação obrigatória"
+];
 let bookings = [];
 let galleryItems = [
     { type: 'image', url: 'https://images.unsplash.com/photo-1571508601166-21f16e2e64b6?w=600' },
@@ -290,763 +236,984 @@ let galleryItems = [
     { type: 'image', url: 'https://images.unsplash.com/photo-1493857671505-72967e2e2760?w=600' }
 ];
 let holidays = [];
-let blockedDatesSet = new Set();
+let ownerPasswordHash = '7110eda4d09e062aa5e4a390b0a572ac0d2c0220'; // senha 1234
 
-let checkinDate = null, checkoutDate = null, calendar = null, slideIndex = 0, slideTimer = null;
+let checkinDate = null;
+let checkoutDate = null;
+let calendar = null;
+let slideIndex = 0;
+let slideTimer = null;
 
 // ================================================================
-//  🌤️ FUNÇÃO DE CLIMA REAL - HG WEATHER
+//  UTILITÁRIOS
 // ================================================================
-async function fetchRealWeather(dateStr) {
-    // Se já tem no cache, retorna
-    if (weatherCache[dateStr]) {
-        return weatherCache[dateStr];
+function simpleHash(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h) + str.charCodeAt(i);
+        h |= 0;
     }
-
-    // Se já está buscando, aguarda
-    if (isWeatherFetching) {
-        return new Promise((resolve) => {
-            weatherQueue.push({ dateStr, resolve });
-        });
-    }
-
-    isWeatherFetching = true;
-
-    try {
-        const response = await fetch(
-            `https://api.hgbrasil.com/weather?key=${HG_WEATHER_KEY}&city_name=${encodeURIComponent(WEATHER_CITY)}`
-        );
-
-        if (!response.ok) throw new Error('Erro na API HG Weather');
-
-        const data = await response.json();
-
-        if (data.by === 'default') {
-            throw new Error('Cidade não encontrada');
-        }
-
-        // Mapeia a condição para emoji
-        const condition = data.results.condition;
-        const weatherMap = {
-            'clear_day': '☀️',
-            'clear_night': '🌙',
-            'cloud': '⛅',
-            'cloudly_day': '⛅',
-            'cloudly_night': '☁️',
-            'rain': '🌧️',
-            'storm': '⛈️',
-            'snow': '❄️',
-            'fog': '🌫️'
-        };
-
-        const icon = weatherMap[condition] || '🌤️';
-
-        // Preenche o cache para TODAS as datas da previsão
-        if (data.results.forecast) {
-            data.results.forecast.forEach(day => {
-                const dateKey = day.date;
-                const dayCondition = day.condition;
-                const dayIcon = weatherMap[dayCondition] || '🌤️';
-                weatherCache[dateKey] = dayIcon;
-            });
-        }
-
-        // Se a data específica não foi encontrada, usa a condição atual
-        if (!weatherCache[dateStr]) {
-            weatherCache[dateStr] = icon;
-        }
-
-        // Resolve a fila
-        weatherQueue.forEach(item => {
-            const cached = weatherCache[item.dateStr] || '🌤️';
-            item.resolve(cached);
-        });
-        weatherQueue = [];
-
-        return weatherCache[dateStr] || '🌤️';
-
-    } catch (error) {
-        console.error('Erro ao buscar clima:', error);
-        // Fallback: clima aleatório
-        const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
-        const randomIcon = fallback[Math.floor(Math.random() * fallback.length)];
-        weatherCache[dateStr] = randomIcon;
-        return randomIcon;
-    } finally {
-        isWeatherFetching = false;
-    }
+    return h.toString(16);
 }
 
-// Função síncrona para obter clima (com fallback imediato)
-function getWeatherIcon(dateStr) {
-    // Se já tem no cache, retorna
-    if (weatherCache[dateStr]) {
-        return weatherCache[dateStr];
-    }
+function escapeHtml(str) {
+    const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'};
+    return String(str).replace(/[&<>"']/g, c => map[c]);
+}
 
-    // Fallback imediato (aleatório) enquanto a API não responde
+function formatCurrency(value) {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+}
+
+function parseDate(str) {
+    if (!str) return null;
+    const [y,m,d] = str.split('-').map(Number);
+    return new Date(y, m-1, d);
+}
+
+function formatDateDisplay(str) {
+    if (!str) return '—';
+    const d = parseDate(str);
+    if (!d) return '—';
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+}
+
+function getTodayStr() {
+    const today = new Date();
+    const y = today.getFullYear();
+    const m = String(today.getMonth() + 1).padStart(2,'0');
+    const d = String(today.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+}
+
+function isPastDate(dateStr) {
+    return dateStr < getTodayStr();
+}
+
+function isHoliday(dateStr) {
+    return holidays.some(h => h.date === dateStr);
+}
+
+function isWeekend(dateStr) {
+    const d = parseDate(dateStr);
+    if (!d) return false;
+    const day = d.getDay();
+    return day === 0 || day === 6;
+}
+
+function generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+function getWeatherIcon() {
     const fallback = ['☀️', '⛅', '🌤️', '☁️', '🌧️'];
-    const hash = dateStr.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-    const tempIcon = fallback[hash % fallback.length];
-    weatherCache[dateStr] = tempIcon;
+    return fallback[Math.floor(Math.random() * fallback.length)];
+}
 
-    // Busca em background
-    fetchRealWeather(dateStr).then(realIcon => {
-        if (realIcon) {
-            weatherCache[dateStr] = realIcon;
-            // Atualiza o ícone no calendário se já estiver renderizado
-            const dayNumber = document.querySelector(`.fc-day[data-date="${dateStr}"] .fc-daygrid-day-number`);
-            if (dayNumber) {
-                const existingIcon = dayNumber.querySelector('.weather-icon');
-                if (existingIcon) {
-                    existingIcon.textContent = realIcon;
-                } else {
-                    const span = document.createElement('span');
-                    span.className = 'weather-icon';
-                    span.textContent = realIcon;
-                    span.style.cssText = 'font-size:0.7rem;margin-left:4px;';
-                    dayNumber.appendChild(span);
-                }
-            }
+// ================================================================
+//  SISTEMA DE PREÇOS - CURVA EM U
+// ================================================================
+function calculatePricePerDay(dateStr, dayIndex) {
+    const dailyPrice = costs.daily || 350;
+    const holidayPrice = costs.holiday || 400;
+
+    if (isHoliday(dateStr)) {
+        return holidayPrice;
+    }
+
+    if (isWeekend(dateStr)) {
+        return dailyPrice;
+    }
+
+    if (dayIndex === 0) return dailyPrice;
+    if (dayIndex === 1) return dailyPrice - 25;
+    if (dayIndex === 2) return dailyPrice - 50;
+    if (dayIndex === 3) return dailyPrice - 75;
+    return dailyPrice - 50;
+}
+
+function calculateTotalPrice(dates) {
+    if (!dates || dates.length === 0) {
+        return { total: 0, nights: 0, subtotal: 0, cleaningFee: 0, serviceFee: 0, internetFee: 0, cleaningDiscount: 0, discountAmount: 0, surchargeAmount: 0, hasDiscount: false, hasSurcharge: false };
+    }
+
+    let total = 0;
+    let discountAmount = 0;
+    let surchargeAmount = 0;
+    let hasDiscount = false;
+    let hasSurcharge = false;
+    let discountedDays = 0;
+
+    dates.forEach((date, index) => {
+        const price = calculatePricePerDay(date, index);
+        total += price;
+
+        const isHolidayDay = isHoliday(date);
+        const isWeekendDay = isWeekend(date);
+        const isDiscounted = !isHolidayDay && !isWeekendDay && index > 0;
+
+        if (isDiscounted) {
+            hasDiscount = true;
+            discountedDays++;
+            const discount = index === 1 ? 25 : index === 2 ? 50 : index === 3 ? 75 : 50;
+            discountAmount += discount;
+        }
+        if (isHolidayDay) {
+            hasSurcharge = true;
+            surchargeAmount += price - (costs.daily || 350);
         }
     });
 
-    return tempIcon;
-}
+    let cleaningFee = costs.cleaning || 150;
+    let cleaningDiscount = 0;
+    if (dates.length >= 5) {
+        cleaningDiscount = cleaningFee;
+        cleaningFee = 0;
+    }
 
-// ================================================================
-//  SEGURANÇA + UTILITÁRIOS
-// ================================================================
-function escapeHtml(str){
-    return String(str).replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
-}
-function formatCurrency(v){ return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v||0); }
-function parseDate(str){ if(!str) return null; const [y,m,d]=str.split('-').map(Number); return new Date(y,m-1,d); }
-function formatDateDisplay(str){ if(!str) return '—'; const d=parseDate(str); return d?d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}):'—'; }
-function getTodayStr(){ const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
-function isPastDate(s){ return s < getTodayStr(); }
-function isHoliday(s){ return holidays.some(h=>h.date===s); }
-function isWeekend(s){ const d=parseDate(s); return d?(d.getDay()===0||d.getDay()===6):false; }
-function generateId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-function isValidUrl(string){ try{ const u=new URL(string); return u.protocol==='http:'||u.protocol==='https:'; } catch{ return false; } }
+    const serviceFee = costs.service || 80;
+    const internetFee = costs.internet || 30;
 
-function rebuildBlockedSet(){
-    blockedDatesSet = new Set();
-    bookings.forEach(b=>{
-        if(b.status==='confirmed' && Array.isArray(b.dates)){
-            b.dates.forEach(d=>blockedDatesSet.add(d));
-        }
-    });
-}
-function isDateBlocked(s){ return blockedDatesSet.has(s); }
-
-function hasBlockedInRange(a,b){
-    const d1=parseDate(a), d2=parseDate(b);
-    if(!d1||!d2) return false;
-    let cur=new Date(d1);
-    while(cur < d2){
-        const key=`${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}-${String(cur.getDate()).padStart(2,'0')}`;
-        if(blockedDatesSet.has(key)) return true;
-        cur.setDate(cur.getDate()+1);
-    }
-    return false;
-}
-
-// ================================================================
-//  PREÇOS
-// ================================================================
-function calculatePricePerDay(dateStr, dayIndex){
-    const daily=costs.daily||350, holiday=costs.holiday||400;
-    if(isHoliday(dateStr)) return holiday;
-    if(isWeekend(dateStr)) return daily;
-    if(dayIndex===0) return daily;
-    if(dayIndex===1) return daily-25;
-    if(dayIndex===2) return daily-50;
-    if(dayIndex===3) return daily-75;
-    return daily-50;
-}
-function calculateTotalPrice(dates){
-    if(!dates?.length) return { total:0,nights:0,subtotal:0,cleaningFee:0,serviceFee:0,discountAmount:0,surchargeAmount:0,hasDiscount:false,hasSurcharge:false,discountedDays:0 };
-    let total=0,discountAmount=0,surchargeAmount=0,hasDiscount=false,hasSurcharge=false,discountedDays=0;
-    dates.forEach((date,i)=>{
-        const price=calculatePricePerDay(date,i);
-        total+=price;
-        const isHol=isHoliday(date), isWk=isWeekend(date);
-        if(!isHol && !isWk && i>0){ hasDiscount=true; discountedDays++; discountAmount+=(i===1?25:i===2?50:i===3?75:50); }
-        if(isHol){ hasSurcharge=true; surchargeAmount+=price-(costs.daily||350); }
-    });
-    let cleaningFee=costs.cleaning||150;
-    if(dates.length>=5) cleaningFee=0;
-    let serviceFee = serviceActive ? (costs.service||80)*dates.length : 0;
-    return { total: total+cleaningFee+serviceFee, nights:dates.length, subtotal:total, cleaningFee, serviceFee, discountAmount, surchargeAmount, hasDiscount, hasSurcharge, discountedDays };
-}
-
-// ================================================================
-//  SUPABASE - COM FALLBACK
-// ================================================================
-async function loadData(){
-    const fallback = loadLocalFallback();
-    if(fallback){
-        if(fallback.costs) costs=fallback.costs;
-        if(fallback.rules) rules=fallback.rules;
-        if(typeof fallback.serviceActive==='boolean') serviceActive=fallback.serviceActive;
-        if(fallback.galleryItems) galleryItems=fallback.galleryItems;
-        if(fallback.holidays) holidays=fallback.holidays;
-        rebuildBlockedSet();
-    }
-    if(!supabaseClient) return false;
-    try{
-        const { data: configData } = await supabaseClient.from('config').select('*').limit(1).maybeSingle();
-        if(configData){
-            if(configData.costs) costs=configData.costs;
-            if(configData.rules) rules=configData.rules;
-            if(configData.service_active!==undefined) serviceActive=configData.service_active;
-        }
-        const { data: galleryData } = await supabaseClient.from('gallery').select('*').order('created_at');
-        if(galleryData?.length) galleryItems=galleryData;
-        const { data: holidaysData } = await supabaseClient.from('holidays').select('*').order('date');
-        if(holidaysData?.length) holidays=holidaysData;
-
-        const { data:{ session } } = await supabaseClient.auth.getSession();
-        if(session){
-            const { data: bookingsData } = await supabaseClient.from('bookings').select('*').order('created_at',{ascending:false});
-            if(bookingsData) bookings=bookingsData;
-        }
-        rebuildBlockedSet();
-        saveLocalFallback({costs,rules,serviceActive,galleryItems,holidays});
-        return true;
-    } catch(e){
-        console.error('Erro loadData', e);
-        return false;
-    }
-}
-
-async function saveConfig(){
-    if(!supabaseClient){
-        saveLocalFallback({costs,rules,serviceActive,galleryItems,holidays});
-        return true;
-    }
-    try{
-        const { data:{ session } } = await supabaseClient.auth.getSession();
-        if(!session){ showNotification('Faça login para salvar.', 'error'); return false; }
-        const { error } = await supabaseClient.from('config').upsert({
-            id: '00000000-0000-0000-0000-000000000000',
-            costs, rules, service_active: serviceActive,
-            updated_at: new Date().toISOString()
-        });
-        if(error) throw error;
-        saveLocalFallback({costs,rules,serviceActive,galleryItems,holidays});
-        return true;
-    } catch(e){
-        showNotification('Erro ao salvar: '+e.message,'error');
-        return false;
-    }
-}
-
-async function saveGallery(){
-    if(!supabaseClient){
-        saveLocalFallback({costs,rules,serviceActive,galleryItems,holidays});
-        return true;
-    }
-    try{
-        const { data:{ session } } = await supabaseClient.auth.getSession();
-        if(!session) return false;
-        await supabaseClient.from('gallery').delete().gte('created_at','1970-01-01');
-        if(galleryItems.length){
-            const payload=galleryItems.map(it=>({ type:it.type, url:it.url, created_at:new Date().toISOString() }));
-            const { error } = await supabaseClient.from('gallery').insert(payload);
-            if(error) throw error;
-        }
-        saveLocalFallback({costs,rules,serviceActive,galleryItems,holidays});
-        return true;
-    } catch(e){
-        showNotification('Erro galeria: '+e.message,'error');
-        return false;
-    }
-}
-
-// ================================================================
-//  AUTH
-// ================================================================
-async function handleOwnerLogin(){
-    const email=document.getElementById('owner-email').value.trim();
-    const password=document.getElementById('owner-password').value;
-    if(!email||!password){ showNotification('Preencha email e senha.','error'); return; }
-    const btn=document.getElementById('btn-owner-login');
-    btn.disabled=true; btn.innerHTML='<span class="loading-spinner"></span> Entrando...';
-    try{
-        if(!supabaseClient) throw new Error('Supabase offline');
-        const { data, error } = await supabaseClient.auth.signInWithPassword({email,password});
-        if(error) throw error;
-        document.getElementById('owner-email-display').textContent=data.user.email;
-        document.getElementById('login-form').style.display='none';
-        document.getElementById('logged-in-info').style.display='flex';
-        document.getElementById('owner-panel').style.display='block';
-        await loadData();
-        renderBookings(); updateCalendarEvents(); updateCostsDisplay(); updateRulesDisplay(); buildGallery(); updatePriceRulesDisplay();
-        showNotification('Logado com sucesso!','success');
-    } catch(e){ showNotification(e.message,'error'); }
-    finally{ btn.disabled=false; btn.innerHTML='<i class="fas fa-lock"></i> Entrar'; }
-}
-async function handleRegister(){
-    const email=document.getElementById('owner-email').value.trim();
-    const password=document.getElementById('owner-password').value;
-    if(!email||!password||password.length<6){ showNotification('Email e senha (6+) obrigatórios.','error'); return; }
-    try{
-        if(!supabaseClient) throw new Error('Supabase offline');
-        const { error } = await supabaseClient.auth.signUp({email,password});
-        if(error) throw error;
-        showNotification('Cadastro ok! Confirme seu email.','success');
-    } catch(e){ showNotification(e.message,'error'); }
-}
-async function handleOwnerLogout(){
-    try{ if(supabaseClient) await supabaseClient.auth.signOut(); } catch{}
-    document.getElementById('login-form').style.display='flex';
-    document.getElementById('logged-in-info').style.display='none';
-    document.getElementById('owner-panel').style.display='none';
-    bookings=[]; rebuildBlockedSet(); renderBookings(); updateCalendarEvents();
-    showNotification('Deslogado.','success');
-}
-async function checkSession(){
-    try{
-        if(!supabaseClient) return false;
-        const { data:{ session } } = await supabaseClient.auth.getSession();
-        if(session){
-            document.getElementById('owner-email-display').textContent=session.user.email;
-            document.getElementById('login-form').style.display='none';
-            document.getElementById('logged-in-info').style.display='flex';
-            document.getElementById('owner-panel').style.display='block';
-            return true;
-        }
-    } catch{}
-    return false;
-}
-async function handleChangePassword(){
-    const container=document.getElementById('owner-content');
-    container.innerHTML=`<div class="owner-form"><h3>Trocar Senha</h3><form id="pwd-form"><div class="form-group-owner"><label>Nova senha (6+ caracteres)</label><input type="password" id="new-pwd" required /></div><div class="form-actions"><button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button><button type="submit" class="btn btn-primary">Salvar</button></div></form></div>`;
-    document.getElementById('pwd-form').addEventListener('submit', async (e)=>{
-        e.preventDefault();
-        const pwd=document.getElementById('new-pwd').value;
-        if(pwd.length<6){ showNotification('Senha muito curta','error'); return; }
-        try{
-            const { error } = await supabaseClient.auth.updateUser({password:pwd});
-            if(error) throw error;
-            showNotification('Senha alterada!','success');
-            resetOwnerContent();
-        } catch(err){ showNotification(err.message,'error'); }
-    });
-}
-
-// ================================================================
-//  RENDER
-// ================================================================
-function renderBookings(){
-    const container=document.getElementById('bookings-list');
-    if(!container) return;
-    if(!bookings.length){ container.innerHTML='<p style="text-align:center;color:#94a3b8;">Nenhuma reserva ainda.</p>'; return; }
-    const sorted=[...bookings].sort((a,b)=> new Date(b.created_at||b.createdAt) - new Date(a.created_at||a.createdAt));
-    container.innerHTML=sorted.map(b=>{
-        const dates=b.dates||[];
-        const first=formatDateDisplay(dates[0]);
-        const last=formatDateDisplay(dates[dates.length-1]);
-        const name=escapeHtml(b.guest_name||b.guestName||'');
-        const status=escapeHtml(b.status||'pending');
-        const id=escapeHtml(b.id);
-        return `<div class="booking-item">
-            <div><strong>${name}</strong> - ${dates.length} diária(s)<br><small>${first} → ${last} · ${formatCurrency(b.total)}</small><br><span class="status-badge ${status}">${status.toUpperCase()}</span></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-                ${status==='pending'?`<button class="btn btn-success" style="padding:6px 16px;" onclick="confirmBooking('${id}')"><i class="fas fa-check"></i> Confirmar</button><button class="btn btn-cancel" style="padding:6px 16px;" onclick="cancelBooking('${id}')"><i class="fas fa-times"></i> Cancelar</button>`:''}
-                ${status==='confirmed'?`<button class="btn btn-cancel" style="padding:6px 16px;" onclick="cancelBooking('${id}')"><i class="fas fa-times"></i> Cancelar</button>`:''}
-            </div>
-        </div>`;
-    }).join('');
-}
-window.confirmBooking=async function(id){
-    const b=bookings.find(bk=>bk.id===id); if(!b) return;
-    const dates=b.dates||[];
-    if(dates.length){
-        const conflicting=bookings.some(other=> other.id!==id && other.status==='confirmed' && other.dates?.some(d=>dates.includes(d)) );
-        if(conflicting){ showNotification('Conflito com outra reserva.','error'); return; }
-    }
-    b.status='confirmed';
-    if(supabaseClient){
-        const { error } = await supabaseClient.from('bookings').update({status:'confirmed'}).eq('id',id);
-        if(error){ showNotification(error.message,'error'); b.status='pending'; return; }
-    }
-    rebuildBlockedSet(); renderBookings(); updateCalendarEvents(); showNotification('Reserva confirmada!','success');
-};
-window.cancelBooking=async function(id){
-    const b=bookings.find(bk=>bk.id===id); if(!b) return;
-    if(b.status==='confirmed' && !confirm('Cancelar reserva confirmada?')) return;
-    b.status='canceled';
-    if(supabaseClient){
-        const { error } = await supabaseClient.from('bookings').update({status:'canceled'}).eq('id',id);
-        if(error){ showNotification(error.message,'error'); b.status='confirmed'; return; }
-    }
-    rebuildBlockedSet(); renderBookings(); updateCalendarEvents(); showNotification('Reserva cancelada.','success');
-};
-
-function updateCalendarEvents(){
-    if(!calendar) return;
-    calendar.getEvents().forEach(e=>e.remove());
-    blockedDatesSet.forEach(d=> calendar.addEvent({ start:d, display:'background', backgroundColor:'#fca5a5' }));
-    holidays.forEach(h=> calendar.addEvent({ start:h.date, display:'background', backgroundColor:'rgba(220,38,38,0.15)' }));
-    if(!checkinDate) return;
-    calendar.addEvent({ start:checkinDate, display:'background', backgroundColor:'#c026d3' });
-    if(!checkoutDate) return;
-    calendar.addEvent({ start:checkoutDate, display:'background', backgroundColor:'#dc2626' });
-    const d1=parseDate(checkinDate), d2=parseDate(checkoutDate);
-    if(!d1||!d2) return;
-    let cur=new Date(d1); cur.setDate(cur.getDate()+1);
-    while(cur<d2){
-        const ds=`${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}-${String(cur.getDate()).padStart(2,'0')}`;
-        if(!isDateBlocked(ds)) calendar.addEvent({ start:ds, display:'background', backgroundColor:'#60a5fa' });
-        cur.setDate(cur.getDate()+1);
-    }
-}
-function handleDateClick(info){
-    const s=info.dateStr;
-    if(isPastDate(s)){ showNotification('Data passada não disponível','error'); return; }
-    if(isDateBlocked(s)){ showNotification('Data já reservada','error'); return; }
-    if(!checkinDate){ checkinDate=s; checkoutDate=null; updateCalendarEvents(); updateSummary(); return; }
-    if(checkinDate===s){ checkinDate=null; checkoutDate=null; updateCalendarEvents(); updateSummary(); return; }
-    if(!checkoutDate){
-        const d1=parseDate(checkinDate), d2=parseDate(s);
-        if(d2<=d1){ showNotification('Check-out deve ser depois do check-in','error'); return; }
-        if(hasBlockedInRange(checkinDate,s)){ showNotification('Período com datas bloqueadas','error'); checkinDate=null; checkoutDate=null; updateCalendarEvents(); updateSummary(); return; }
-        checkoutDate=s; updateCalendarEvents(); updateSummary(); return;
-    }
-    checkinDate=s; checkoutDate=null; updateCalendarEvents(); updateSummary();
-}
-function updateMonthDisplay(date){
-    const el=document.getElementById('current-month-year');
-    const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-    el.textContent=`• ${months[date.getMonth()]} ${date.getFullYear()}`;
-}
-function updateSummary(){
-    document.getElementById('checkin-display').textContent=checkinDate?formatDateDisplay(checkinDate):'—';
-    document.getElementById('checkout-display').textContent=checkoutDate?formatDateDisplay(checkoutDate):'—';
-    if(!checkinDate||!checkoutDate){
-        document.getElementById('nights-display').textContent='0';
-        document.getElementById('base-rate').textContent='—';
-        document.getElementById('cleaning-fee').textContent='—';
-        document.getElementById('service-fee').textContent='—';
-        document.getElementById('total-price').textContent='Selecione as datas';
-        document.getElementById('discount-row').style.display='none';
-        document.getElementById('surcharge-row').style.display='none';
-        document.getElementById('service-detail').textContent='';
-        return;
-    }
-    const d1=parseDate(checkinDate), d2=parseDate(checkoutDate);
-    const dates=[]; let cur=new Date(d1);
-    while(cur<d2){ dates.push(`${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}-${String(cur.getDate()).padStart(2,'0')}`); cur.setDate(cur.getDate()+1); }
-    const r=calculateTotalPrice(dates);
-    document.getElementById('nights-display').textContent=r.nights;
-    document.getElementById('base-rate').textContent=formatCurrency(r.subtotal);
-    if(r.hasDiscount && r.discountAmount>0){
-        document.getElementById('discount-row').style.display='flex';
-        document.getElementById('discount-badge').textContent=`-${formatCurrency(r.discountAmount)} (${r.discountedDays} dias)`;
-    } else document.getElementById('discount-row').style.display='none';
-    if(r.hasSurcharge && r.surchargeAmount>0){
-        document.getElementById('surcharge-row').style.display='flex';
-        document.getElementById('surcharge-badge').textContent=`+${formatCurrency(r.surchargeAmount)}`;
-    } else document.getElementById('surcharge-row').style.display='none';
-    document.getElementById('cleaning-fee').textContent=r.cleaningFee===0?`${formatCurrency(0)} (grátis ${r.nights} diárias)`:formatCurrency(r.cleaningFee);
-    if(serviceActive && r.serviceFee>0){
-        document.getElementById('service-row').style.display='flex';
-        document.getElementById('service-fee').textContent=formatCurrency(r.serviceFee);
-        document.getElementById('service-detail').textContent=`(${r.nights}x ${formatCurrency(costs.service)})`;
-    } else {
-        document.getElementById('service-row').style.display='none';
-    }
-    document.getElementById('total-price').textContent=formatCurrency(r.total);
-}
-function updatePriceRulesDisplay(){
-    const daily=costs.daily||350, holiday=costs.holiday||400;
-    document.getElementById('rule-daily-value').textContent=formatCurrency(daily);
-    document.getElementById('rule-holiday-value').textContent=formatCurrency(holiday);
-    document.getElementById('rule-weekend-value').textContent=formatCurrency(daily);
-    document.getElementById('rule-w1').textContent=formatCurrency(daily);
-    document.getElementById('rule-w2').textContent=formatCurrency(daily-25);
-    document.getElementById('rule-w3').textContent=formatCurrency(daily-50);
-    document.getElementById('rule-w4').textContent=formatCurrency(daily-75);
-    document.getElementById('rule-w5').textContent=formatCurrency(daily-50);
-}
-function buildGallery(){
-    const container=document.getElementById('gallery-container');
-    container.querySelectorAll('.gallery-slide').forEach(s=>s.remove());
-    if(!galleryItems.length){
-        const e=document.createElement('div'); e.className='gallery-slide active'; e.innerHTML='<p style="color:#94a3b8;">Nenhuma mídia</p>';
-        container.insertBefore(e, container.querySelector('.gallery-btn.prev')); return;
-    }
-    galleryItems.forEach((it,i)=>{
-        const s=document.createElement('div'); s.className='gallery-slide'+(i===0?' active':'');
-        if(it.type==='image'){
-            s.style.backgroundImage=`url('${escapeHtml(it.url)}')`;
-            const img=new Image(); img.onerror=()=>{ s.style.background='#e2e8f0'; s.innerHTML='<small style="color:#64748b">Imagem indisponível</small>'; }; img.src=it.url;
-        } else s.innerHTML=`<iframe src="${escapeHtml(it.url)}" style="width:100%;height:100%;border:0" loading="lazy"></iframe>`;
-        container.insertBefore(s, container.querySelector('.gallery-btn.prev'));
-    });
-    const dots=document.getElementById('gallery-dots'); dots.innerHTML='';
-    galleryItems.forEach((_,i)=>{
-        const d=document.createElement('div'); d.className='gallery-dot'+(i===0?' active':''); d.addEventListener('click',()=>goToSlide(i)); dots.appendChild(d);
-    });
-    slideIndex=0; startSlideshow();
-}
-function goToSlide(i){
-    const slides=document.querySelectorAll('.gallery-slide'), dots=document.querySelectorAll('.gallery-dot');
-    if(!slides.length) return;
-    if(i<0) i=slides.length-1; if(i>=slides.length) i=0;
-    slides.forEach((s,idx)=>s.classList.toggle('active',idx===i));
-    dots.forEach((d,idx)=>d.classList.toggle('active',idx===i));
-    slideIndex=i; startSlideshow();
-}
-function startSlideshow(){ if(slideTimer) clearInterval(slideTimer); if(galleryItems.length>1) slideTimer=setInterval(()=>goToSlide(slideIndex+1),5000); }
-
-// ================================================================
-//  PAINEL
-// ================================================================
-function showEditCosts(){
-    const container=document.getElementById('owner-content');
-    container.innerHTML=`<div class="owner-form"><h3>Editar Custos</h3><form id="costs-form"><div class="form-row"><div class="form-group-owner"><label>Diária (R$)</label><input type="number" step="0.01" min="0" id="daily-cost" value="${costs.daily}" required /></div><div class="form-group-owner"><label>Feriado (R$)</label><input type="number" step="0.01" min="0" id="holiday-cost" value="${costs.holiday}" required /></div></div><div class="form-row"><div class="form-group-owner"><label>Limpeza (R$)</label><input type="number" step="0.01" min="0" id="cleaning-cost" value="${costs.cleaning}" required /></div><div class="form-group-owner"><label>Serviço (R$ por diária)</label><input type="number" step="0.01" min="0" id="service-cost" value="${costs.service}" required /></div></div><div style="display:flex;align-items:center;gap:12px;background:#f1f5f9;padding:12px;border-radius:12px;margin-top:12px;"><label style="font-weight:600;font-size:0.9rem;margin:0;"><i class="fas fa-tshirt"></i> Serviço ativo</label><button id="service-toggle-admin" type="button" class="btn ${serviceActive?'btn-success':'btn-secondary'}" style="padding:4px 16px;">${serviceActive?'✅ Ativo':'❌ Inativo'}</button></div><div class="form-actions"><button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button><button type="submit" class="btn btn-primary">Salvar</button></div></form></div>`;
-    document.getElementById('service-toggle-admin').addEventListener('click', function(){
-        serviceActive=!serviceActive; this.textContent=serviceActive?'✅ Ativo':'❌ Inativo'; this.className=`btn ${serviceActive?'btn-success':'btn-secondary'}`;
-        const userToggle=document.getElementById('service-toggle'); if(userToggle){ userToggle.textContent=serviceActive?'✅ Ativo':'❌ Inativo'; userToggle.className=`btn btn-toggle ${serviceActive?'active':''}`; }
-        document.getElementById('service-card-item').style.display=serviceActive?'':'none';
-        saveConfig(); updateSummary(); showNotification(`Serviço ${serviceActive?'ativado':'desativado'}!`,'success');
-    });
-    document.getElementById('costs-form').addEventListener('submit', async function(e){
-        e.preventDefault();
-        const daily=parseFloat(document.getElementById('daily-cost').value)||0;
-        const holiday=parseFloat(document.getElementById('holiday-cost').value)||0;
-        const cleaning=parseFloat(document.getElementById('cleaning-cost').value)||0;
-        const service=parseFloat(document.getElementById('service-cost').value)||0;
-        if([daily,holiday,cleaning,service].some(v=>v<0)){ showNotification('Valores não podem ser negativos','error'); return; }
-        costs.daily=daily; costs.holiday=holiday; costs.cleaning=cleaning; costs.service=service;
-        await saveConfig(); updateCostsDisplay(); updatePriceRulesDisplay(); updateSummary(); resetOwnerContent(); showNotification('Custos atualizados!','success');
-    });
-}
-function showEditRules(){
-    const container=document.getElementById('owner-content');
-    let html=`<div class="owner-form"><h3>Editar Regras</h3><form id="rules-form"><div class="form-row" style="grid-template-columns:1fr;">`;
-    rules.forEach((r,i)=>{ html+=`<div class="form-group-owner"><input type="text" class="rule-input" data-index="${i}" value="${escapeHtml(r)}" /></div>`; });
-    html+=`<div class="form-group-owner"><input type="text" id="new-rule" placeholder="Nova regra..." /></div>`;
-    html+=`</div><div class="form-actions"><button type="button" class="btn btn-secondary" id="btn-add-rule"><i class="fas fa-plus"></i> Adicionar</button><button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button><button type="submit" class="btn btn-primary">Salvar</button></div></form></div>`;
-    container.innerHTML=html;
-    document.getElementById('btn-add-rule').addEventListener('click',()=>{
-        const newRule=document.getElementById('new-rule').value.trim();
-        if(newRule){ rules.push(newRule); showEditRules(); }
-    });
-    document.getElementById('rules-form').addEventListener('submit', async function(e){
-        e.preventDefault();
-        const inputs=document.querySelectorAll('.rule-input');
-        const newRules=[]; inputs.forEach(inp=>{ if(inp.value.trim()) newRules.push(inp.value.trim()); });
-        const extra=document.getElementById('new-rule').value.trim(); if(extra) newRules.push(extra);
-        rules=newRules;
-        await saveConfig(); updateRulesDisplay(); resetOwnerContent(); showNotification('Regras atualizadas!','success');
-    });
-}
-function showEditGallery(){
-    const container=document.getElementById('owner-content');
-    container.innerHTML=`<div class="owner-form"><h3>Editar Galeria</h3><form id="gallery-form"><div class="form-row"><div class="form-group-owner"><label>URL da imagem/vídeo</label><input type="url" id="media-url" placeholder="https://..." required /></div><div class="form-group-owner"><label>Tipo</label><select id="media-type"><option value="image">Imagem</option><option value="video">Vídeo</option></select></div></div><button type="submit" class="btn btn-primary">Adicionar</button></form><div id="gallery-items-list" style="margin-top:16px;"></div><div style="margin-top:12px"><button class="btn btn-cancel" onclick="resetOwnerContent()">Fechar</button></div></div>`;
-    function renderItems(){
-        const list=document.getElementById('gallery-items-list'); if(!list) return;
-        list.innerHTML=galleryItems.map((it,idx)=>`<div style="background:#f1f5f9;border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:.85rem;margin-bottom:4px;overflow:hidden;"><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.url.slice(0,60))}</span><button class="btn btn-cancel" style="padding:2px 8px" onclick="removeGalleryItem(${idx})">x</button></div>`).join('');
-    }
-    renderItems();
-    document.getElementById('gallery-form').addEventListener('submit', async function(e){
-        e.preventDefault();
-        const url=document.getElementById('media-url').value.trim();
-        const type=document.getElementById('media-type').value;
-        if(!isValidUrl(url)){ showNotification('URL inválida','error'); return; }
-        galleryItems.push({type,url});
-        await saveGallery(); renderItems(); buildGallery(); document.getElementById('media-url').value=''; showNotification('Adicionado!','success');
-    });
-    window.removeGalleryItem=async function(idx){
-        if(!confirm('Remover este item?')) return;
-        galleryItems.splice(idx,1);
-        await saveGallery(); renderItems(); buildGallery(); showNotification('Removido!','success');
+    return {
+        total: total + cleaningFee + serviceFee + internetFee,
+        nights: dates.length,
+        subtotal: total,
+        cleaningFee,
+        serviceFee,
+        internetFee,
+        cleaningDiscount,
+        discountAmount,
+        surchargeAmount,
+        hasDiscount,
+        hasSurcharge,
+        discountedDays
     };
 }
-function resetOwnerContent(){
-    document.getElementById('owner-content').innerHTML='<h3>Reservas</h3><div class="bookings-list" id="bookings-list"></div>';
+
+// ================================================================
+//  RESERVAS
+// ================================================================
+function getBlockedDates() {
+    const blocked = [];
+    bookings.forEach(b => {
+        if (b.status === 'confirmed' && b.dates) {
+            b.dates.forEach(d => blocked.push(d));
+        }
+    });
+    return blocked;
+}
+
+function isDateBlocked(dateStr) {
+    return getBlockedDates().includes(dateStr);
+}
+
+function hasBlockedInRange(startStr, endStr) {
+    const blocked = getBlockedDates();
+    const d1 = parseDate(startStr);
+    const d2 = parseDate(endStr);
+    if (!d1 || !d2) return false;
+    let current = new Date(d1);
+    while (current < d2) {
+        const y = current.getFullYear();
+        const m = String(current.getMonth() + 1).padStart(2,'0');
+        const d = String(current.getDate()).padStart(2,'0');
+        const key = `${y}-${m}-${d}`;
+        if (blocked.includes(key)) return true;
+        current.setDate(current.getDate() + 1);
+    }
+    return false;
+}
+
+// ================================================================
+//  CARREGAR / SALVAR LOCAL
+// ================================================================
+function loadData() {
+    try {
+        const saved = localStorage.getItem('apartmentData');
+        if (saved) {
+            const data = JSON.parse(saved);
+            costs = data.costs || costs;
+            rules = data.rules || rules;
+            bookings = data.bookings || [];
+            galleryItems = data.galleryItems || galleryItems;
+            holidays = data.holidays || holidays;
+            if (data.ownerPasswordHash) ownerPasswordHash = data.ownerPasswordHash;
+        }
+        if (holidays.length === 0) {
+            const year = new Date().getFullYear();
+            const nextYear = year + 1;
+            const dates = [
+                `${year}-01-01`, `${nextYear}-01-01`,
+                `${year}-02-16`, `${nextYear}-02-16`,
+                `${year}-02-17`, `${nextYear}-02-17`,
+                `${year}-04-03`, `${nextYear}-04-03`,
+                `${year}-04-21`, `${nextYear}-04-21`,
+                `${year}-05-01`, `${nextYear}-05-01`,
+                `${year}-06-04`, `${nextYear}-06-04`,
+                `${year}-09-07`, `${nextYear}-09-07`,
+                `${year}-10-12`, `${nextYear}-10-12`,
+                `${year}-11-02`, `${nextYear}-11-02`,
+                `${year}-11-15`, `${nextYear}-11-15`,
+                `${year}-12-25`, `${nextYear}-12-25`
+            ];
+            const names = ['Ano Novo','Ano Novo','Carnaval','Carnaval','Carnaval','Carnaval',
+                'Sexta-feira Santa','Sexta-feira Santa','Tiradentes','Tiradentes',
+                'Dia do Trabalho','Dia do Trabalho','Corpus Christi','Corpus Christi',
+                'Independência','Independência','Nossa Senhora Aparecida','Nossa Senhora Aparecida',
+                'Finados','Finados','Proclamação da República','Proclamação da República',
+                'Natal','Natal'];
+            dates.forEach((d,i) => {
+                if (!holidays.some(h => h.date === d)) {
+                    holidays.push({ date: d, name: names[i] });
+                }
+            });
+            saveData();
+        }
+    } catch(e) { console.error('Erro ao carregar:', e); }
+}
+
+function saveData() {
+    try {
+        localStorage.setItem('apartmentData', JSON.stringify({
+            costs, rules, bookings, galleryItems, holidays, ownerPasswordHash
+        }));
+    } catch(e) { console.error('Erro ao salvar:', e); }
+}
+
+// ================================================================
+//  RENDER BOOKINGS
+// ================================================================
+function renderBookings() {
+    const container = document.getElementById('bookings-list');
+    if (!container) return;
+
+    if (bookings.length === 0) {
+        container.innerHTML = '<p style="text-align:center;color:#94a3b8;">Nenhuma reserva ainda.</p>';
+        return;
+    }
+
+    const sorted = [...bookings].sort((a,b) => new Date(b.createdAt || b.created_at) - new Date(a.createdAt || a.created_at));
+    container.innerHTML = sorted.map(b => `
+        <div class="booking-item">
+            <div>
+                <strong>${escapeHtml(b.guestName || b.guest_name || '')}</strong> - ${(b.dates || []).length} diária(s)<br>
+                <small>${escapeHtml(formatDateDisplay((b.dates || [])[0]))} → ${escapeHtml(formatDateDisplay((b.dates || [])[(b.dates || []).length-1]))}</small><br>
+                <span class="status-badge" style="padding:2px 10px;border-radius:20px;font-size:0.75rem;background:#fef3c7;color:#b45309;font-weight:600;">${(b.status || 'pending').toUpperCase()}</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                ${b.status === 'pending' ? `
+                    <button class="btn btn-success" style="padding:6px 16px;" onclick="confirmBooking('${escapeHtml(b.id)}')"><i class="fas fa-check"></i> Confirmar</button>
+                    <button class="btn btn-cancel" style="padding:6px 16px;" onclick="cancelBooking('${escapeHtml(b.id)}')"><i class="fas fa-times"></i> Cancelar</button>
+                ` : ''}
+                ${b.status === 'confirmed' ? `
+                    <button class="btn btn-cancel" style="padding:6px 16px;" onclick="cancelBooking('${escapeHtml(b.id)}')"><i class="fas fa-times"></i> Cancelar</button>
+                ` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+// ================================================================
+//  CONFIRMAR/CANCELAR RESERVA
+// ================================================================
+window.confirmBooking = function(id) {
+    const b = bookings.find(bk => bk.id === id);
+    if (!b) return;
+
+    const dates = b.dates || [];
+    if (dates.length > 0) {
+        const conflicting = bookings.some(other => 
+            other.id !== id && 
+            other.status === 'confirmed' && 
+            other.dates && 
+            other.dates.some(d => dates.includes(d))
+        );
+        if (conflicting) {
+            showNotification('Período conflitante com outra reserva confirmada.', 'error');
+            return;
+        }
+    }
+
+    b.status = 'confirmed';
+    saveData();
+    renderBookings();
+    updateCalendarEvents();
+    showNotification('Reserva confirmada!', 'success');
+};
+
+window.cancelBooking = function(id) {
+    const b = bookings.find(bk => bk.id === id);
+    if (!b) return;
+    if (b.status === 'confirmed' && !confirm('Cancelar reserva confirmada?')) return;
+
+    b.status = 'canceled';
+    saveData();
+    renderBookings();
+    updateCalendarEvents();
+    showNotification('Reserva cancelada.', 'success');
+};
+
+// ================================================================
+//  CALENDÁRIO
+// ================================================================
+function updateCalendarEvents() {
+    if (!calendar) return;
+
+    calendar.getEvents().forEach(e => e.remove());
+
+    const blocked = getBlockedDates();
+    blocked.forEach(date => {
+        calendar.addEvent({
+            id: 'blocked-' + date,
+            start: date,
+            display: 'background',
+            backgroundColor: '#fca5a5',
+            borderColor: '#fca5a5'
+        });
+    });
+
+    holidays.forEach(h => {
+        calendar.addEvent({
+            id: 'holiday-' + h.date,
+            start: h.date,
+            display: 'background',
+            backgroundColor: 'rgba(220, 38, 38, 0.15)',
+            borderColor: 'transparent'
+        });
+    });
+
+    if (!checkinDate) return;
+
+    calendar.addEvent({
+        id: 'checkin-' + checkinDate,
+        start: checkinDate,
+        display: 'background',
+        backgroundColor: '#c026d3',
+        borderColor: '#c026d3'
+    });
+
+    if (!checkoutDate) return;
+
+    calendar.addEvent({
+        id: 'checkout-' + checkoutDate,
+        start: checkoutDate,
+        display: 'background',
+        backgroundColor: '#dc2626',
+        borderColor: '#dc2626'
+    });
+
+    const d1 = parseDate(checkinDate);
+    const d2 = parseDate(checkoutDate);
+    if (!d1 || !d2) return;
+
+    let current = new Date(d1);
+    current.setDate(current.getDate() + 1);
+    while (current < d2) {
+        const y = current.getFullYear();
+        const m = String(current.getMonth() + 1).padStart(2,'0');
+        const d = String(current.getDate()).padStart(2,'0');
+        const dateStr = `${y}-${m}-${d}`;
+        if (!blocked.includes(dateStr)) {
+            calendar.addEvent({
+                id: 'interval-' + dateStr,
+                start: dateStr,
+                display: 'background',
+                backgroundColor: '#60a5fa',
+                borderColor: '#60a5fa'
+            });
+        }
+        current.setDate(current.getDate() + 1);
+    }
+}
+
+function handleDateClick(info) {
+    const dateStr = info.dateStr;
+
+    if (isPastDate(dateStr)) {
+        showNotification('Não é permitido selecionar datas passadas.', 'error');
+        return;
+    }
+
+    if (isDateBlocked(dateStr)) {
+        showNotification('Data indisponível', 'error');
+        return;
+    }
+
+    if (!checkinDate) {
+        checkinDate = dateStr;
+        checkoutDate = null;
+        updateCalendarEvents();
+        updateSummary();
+        return;
+    }
+
+    if (checkinDate === dateStr) {
+        checkinDate = null;
+        checkoutDate = null;
+        updateCalendarEvents();
+        updateSummary();
+        return;
+    }
+
+    if (!checkoutDate) {
+        const d1 = parseDate(checkinDate);
+        const d2 = parseDate(dateStr);
+        if (!d1 || !d2) return;
+        if (d2 <= d1) {
+            showNotification('A saída deve ser após a entrada.', 'error');
+            return;
+        }
+        if (hasBlockedInRange(checkinDate, dateStr)) {
+            showNotification('Período contém datas indisponíveis.', 'error');
+            checkinDate = null;
+            checkoutDate = null;
+            updateCalendarEvents();
+            updateSummary();
+            return;
+        }
+        checkoutDate = dateStr;
+        updateCalendarEvents();
+        updateSummary();
+        return;
+    }
+
+    checkinDate = dateStr;
+    checkoutDate = null;
+    updateCalendarEvents();
+    updateSummary();
+}
+
+function updateMonthDisplay(date) {
+    const el = document.getElementById('current-month-year');
+    if (!el) return;
+    const monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                       'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const month = monthNames[date.getMonth()];
+    const year = date.getFullYear();
+    el.textContent = `• ${month} ${year}`;
+}
+
+// ================================================================
+//  ATUALIZAR RESUMO
+// ================================================================
+function updateSummary() {
+    document.getElementById('checkin-display').textContent = checkinDate ? formatDateDisplay(checkinDate) : '—';
+    document.getElementById('checkout-display').textContent = checkoutDate ? formatDateDisplay(checkoutDate) : '—';
+
+    if (!checkinDate || !checkoutDate) {
+        document.getElementById('nights-display').textContent = '0';
+        document.getElementById('base-rate').textContent = '—';
+        document.getElementById('cleaning-fee').textContent = '—';
+        document.getElementById('service-fee').textContent = '—';
+        document.getElementById('total-price').textContent = 'Selecione as datas';
+        document.getElementById('discount-row').style.display = 'none';
+        return;
+    }
+
+    const d1 = parseDate(checkinDate);
+    const d2 = parseDate(checkoutDate);
+    if (!d1 || !d2) return;
+
+    const dates = [];
+    let current = new Date(d1);
+    while (current < d2) {
+        const y = current.getFullYear();
+        const m = String(current.getMonth() + 1).padStart(2,'0');
+        const d = String(current.getDate()).padStart(2,'0');
+        dates.push(`${y}-${m}-${d}`);
+        current.setDate(current.getDate() + 1);
+    }
+
+    const result = calculateTotalPrice(dates);
+
+    document.getElementById('nights-display').textContent = result.nights;
+    document.getElementById('base-rate').textContent = formatCurrency(result.subtotal);
+
+    if (result.hasDiscount && result.discountAmount > 0) {
+        document.getElementById('discount-row').style.display = 'flex';
+        document.getElementById('discount-badge').textContent = `-${formatCurrency(result.discountAmount)} (${result.discountedDays} dias)`;
+    } else {
+        document.getElementById('discount-row').style.display = 'none';
+    }
+
+    document.getElementById('cleaning-fee').textContent = result.cleaningFee === 0
+        ? `${formatCurrency(0)} (grátis ${result.nights} diárias)`
+        : formatCurrency(result.cleaningFee);
+    document.getElementById('service-fee').textContent = formatCurrency(result.serviceFee);
+    document.getElementById('total-price').textContent = formatCurrency(result.total);
+}
+
+// ================================================================
+//  GALERIA
+// ================================================================
+function buildGallery() {
+    const container = document.getElementById('gallery-container');
+    const slides = container.querySelectorAll('.gallery-slide');
+    slides.forEach(s => s.remove());
+
+    if (!galleryItems || galleryItems.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'gallery-slide active';
+        empty.innerHTML = '<p style="color:#94a3b8;">Nenhuma mídia</p>';
+        const prevBtn = container.querySelector('.gallery-btn.prev');
+        container.insertBefore(empty, prevBtn);
+        document.getElementById('gallery-dots').innerHTML = '';
+        return;
+    }
+
+    const prevBtn = container.querySelector('.gallery-btn.prev');
+    galleryItems.forEach((item, i) => {
+        const slide = document.createElement('div');
+        slide.className = 'gallery-slide' + (i === 0 ? ' active' : '');
+        if (item.type === 'image') {
+            slide.style.backgroundImage = `url('${escapeHtml(item.url)}')`;
+            slide.style.backgroundSize = 'cover';
+            slide.style.backgroundPosition = 'center';
+        } else {
+            slide.innerHTML = `<iframe src="${escapeHtml(item.url)}" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>`;
+        }
+        container.insertBefore(slide, prevBtn);
+    });
+
+    const dotsContainer = document.getElementById('gallery-dots');
+    dotsContainer.innerHTML = '';
+    galleryItems.forEach((_, i) => {
+        const dot = document.createElement('div');
+        dot.className = 'gallery-dot' + (i === 0 ? ' active' : '');
+        dot.addEventListener('click', () => goToSlide(i));
+        dotsContainer.appendChild(dot);
+    });
+
+    slideIndex = 0;
+    startSlideshow();
+}
+
+function goToSlide(index) {
+    const allSlides = document.querySelectorAll('.gallery-slide');
+    const allDots = document.querySelectorAll('.gallery-dot');
+    if (!allSlides.length) return;
+    if (index < 0) index = allSlides.length - 1;
+    if (index >= allSlides.length) index = 0;
+    allSlides.forEach((s, i) => s.classList.toggle('active', i === index));
+    allDots.forEach((d, i) => d.classList.toggle('active', i === index));
+    slideIndex = index;
+    startSlideshow();
+}
+
+function startSlideshow() {
+    if (slideTimer) clearInterval(slideTimer);
+    if (galleryItems && galleryItems.length > 1) {
+        slideTimer = setInterval(() => { goToSlide(slideIndex + 1); }, 5000);
+    }
+}
+
+// ================================================================
+//  PAINEL DO PROPRIETÁRIO
+// ================================================================
+function handleOwnerLogin() {
+    const pwd = document.getElementById('owner-password').value;
+    if (simpleHash(pwd) === ownerPasswordHash) {
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('logged-in-info').style.display = 'flex';
+        document.getElementById('owner-panel').style.display = 'block';
+        renderBookings();
+        showNotification('Painel aberto!', 'success');
+    } else {
+        showNotification('Senha incorreta', 'error');
+        document.getElementById('owner-password').value = '';
+    }
+}
+
+function handleOwnerLogout() {
+    document.getElementById('login-form').style.display = 'flex';
+    document.getElementById('logged-in-info').style.display = 'none';
+    document.getElementById('owner-panel').style.display = 'none';
+    document.getElementById('owner-password').value = '';
+    document.getElementById('owner-content').innerHTML = '<h3>Reservas</h3><div class="bookings-list" id="bookings-list"></div>';
+    renderBookings();
+    showNotification('Desconectado.', 'success');
+}
+
+function resetPassword() {
+    ownerPasswordHash = simpleHash('1234');
+    saveData();
+    showNotification('Senha resetada para 1234!', 'success');
+    document.getElementById('owner-password').value = '';
+}
+
+function resetOwnerContent() {
+    document.getElementById('owner-content').innerHTML = '<h3>Reservas</h3><div class="bookings-list" id="bookings-list"></div>';
     renderBookings();
 }
-function updateCostsDisplay(){
-    document.getElementById('cost-daily').textContent=formatCurrency(costs.daily);
-    document.getElementById('cost-holiday').textContent=formatCurrency(costs.holiday);
-    document.getElementById('cost-cleaning').textContent=formatCurrency(costs.cleaning);
-    document.getElementById('cost-service').textContent=formatCurrency(costs.service);
-    document.getElementById('service-card-item').style.display=serviceActive?'':'none';
-    document.getElementById('service-price-display').textContent=costs.service;
-    const toggle=document.getElementById('service-toggle');
-    if(toggle){ toggle.textContent=serviceActive?'✅ Ativo':'❌ Inativo'; toggle.className=`btn btn-toggle ${serviceActive?'active':''}`; }
-}
-function updateRulesDisplay(){
-    const c=document.getElementById('rules-content-display');
-    c.innerHTML='<ul>'+rules.map(r=>`<li>${escapeHtml(r)}</li>`).join('')+'</ul>';
-}
-function showNotification(msg,type){
-    const el=document.getElementById('notification');
-    document.getElementById('notif-text').textContent=msg;
-    el.className='notification '+type;
-    el.style.display='flex';
-    clearTimeout(el._timeout);
-    el._timeout=setTimeout(()=>el.style.display='none',4000);
-}
-function openBookingModal(){
-    if(!checkinDate||!checkoutDate){ showNotification('Selecione check-in e check-out','error'); return; }
-    if(hasBlockedInRange(checkinDate,checkoutDate)){ showNotification('Período indisponível','error'); checkinDate=null; checkoutDate=null; updateCalendarEvents(); updateSummary(); return; }
-    document.getElementById('confirmation-modal').style.display='flex';
-}
-function closeModal(){ document.getElementById('confirmation-modal').style.display='none'; }
 
-async function submitBooking(e){
-    e.preventDefault();
-    const name=document.getElementById('guest-name').value.trim();
-    const email=document.getElementById('guest-email').value.trim();
-    const phone=document.getElementById('guest-phone').value.trim();
-    const gid=document.getElementById('guest-id').value.trim();
-    if(!name||!email||!phone||!gid){ showNotification('Preencha todos os campos','error'); return; }
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showNotification('Email inválido','error'); return; }
-    const btn=document.getElementById('btn-confirm-booking');
-    btn.disabled=true; btn.innerHTML='<span class="loading-spinner"></span> Enviando...';
-    const d1=parseDate(checkinDate), d2=parseDate(checkoutDate);
-    const dates=[]; let cur=new Date(d1);
-    while(cur<d2){ dates.push(`${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}-${String(cur.getDate()).padStart(2,'0')}`); cur.setDate(cur.getDate()+1); }
-    const r=calculateTotalPrice(dates);
-    const newBooking={ id:generateId(), guest_name:name, guest_email:email, guest_phone:phone, guest_id:gid, dates, total:r.total, status:'pending', created_at:new Date().toISOString() };
-    try{
-        if(supabaseClient){
-            const { error } = await supabaseClient.from('bookings').insert(newBooking);
-            if(error) throw error;
-        }
-        bookings.push(newBooking); rebuildBlockedSet();
-        closeModal(); document.getElementById('booking-form').reset(); checkinDate=null; checkoutDate=null; updateCalendarEvents(); updateSummary();
-        showNotification(`Reserva solicitada, ${escapeHtml(name)}! Aguarde confirmação.`,'success');
-        saveLocalFallback({costs,rules,serviceActive,galleryItems,holidays});
-        if(supabaseClient){
-            const { data:{ session } } = await supabaseClient.auth.getSession();
-            if(session){ await loadData(); renderBookings(); }
-        }
-    } catch(err){
-        showNotification('Erro ao reservar: '+err.message,'error');
-    } finally {
-        btn.disabled=false; btn.innerHTML='<i class="fas fa-check"></i> Confirmar';
-    }
+// ================================================================
+//  EDIÇÃO DE CUSTOS
+// ================================================================
+function showEditCosts() {
+    const container = document.getElementById('owner-content');
+    container.innerHTML = `
+        <div class="owner-form">
+            <h3>Editar Custos</h3>
+            <form id="costs-form">
+                <div class="form-row">
+                    <div class="form-group-owner"><label>Diária (R$)</label><input type="number" step="0.01" id="daily-cost" value="${costs.daily}" /></div>
+                    <div class="form-group-owner"><label>Feriado (R$)</label><input type="number" step="0.01" id="holiday-cost" value="${costs.holiday}" /></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group-owner"><label>Limpeza (R$)</label><input type="number" step="0.01" id="cleaning-cost" value="${costs.cleaning}" /></div>
+                    <div class="form-group-owner"><label>Serviço (R$)</label><input type="number" step="0.01" id="service-cost" value="${costs.service}" /></div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    `;
+
+    document.getElementById('costs-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        costs.daily = parseFloat(document.getElementById('daily-cost').value) || 350;
+        costs.holiday = parseFloat(document.getElementById('holiday-cost').value) || 400;
+        costs.cleaning = parseFloat(document.getElementById('cleaning-cost').value) || 150;
+        costs.service = parseFloat(document.getElementById('service-cost').value) || 80;
+
+        saveData();
+        updateCostsDisplay();
+        resetOwnerContent();
+        showNotification('Custos atualizados!', 'success');
+    });
 }
 
 // ================================================================
-//  🌤️ INICIALIZAÇÃO - COM CLIMA REAL
+//  EDIÇÃO DE REGRAS
 // ================================================================
-document.addEventListener('DOMContentLoaded', async function(){
-    // Pré-carrega clima para o mês atual
-    const today = new Date();
-    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    const dates = [];
-    let cur = new Date(monthStart);
-    while (cur < monthEnd) {
-        const ds = `${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}-${String(cur.getDate()).padStart(2,'0')}`;
-        dates.push(ds);
-        cur.setDate(cur.getDate() + 1);
-    }
-    // Busca clima em background
-    fetchRealWeather(dates[0] || getTodayStr());
-
-    await checkSession();
-    await loadData();
-    updateCostsDisplay(); updateRulesDisplay(); updatePriceRulesDisplay();
-
-    const serviceToggle=document.getElementById('service-toggle');
-    if(serviceToggle){
-        serviceToggle.addEventListener('click', async function(){
-            serviceActive=!serviceActive;
-            this.textContent=serviceActive?'✅ Ativo':'❌ Inativo';
-            this.className=`btn btn-toggle ${serviceActive?'active':''}`;
-            document.getElementById('service-card-item').style.display=serviceActive?'':'none';
-            await saveConfig(); updateSummary(); showNotification(`Serviço ${serviceActive?'ativado':'desativado'}!`,'success');
+function showEditRules() {
+    const container = document.getElementById('owner-content');
+    let html = `<div class="owner-form"><h3>Editar Regras</h3><form id="rules-form"><div class="form-row" style="grid-template-columns:1fr;">`;
+    if (rules && rules.length > 0) {
+        rules.forEach((r, i) => {
+            html += `<div class="form-group-owner"><input type="text" class="rule-input" data-index="${i}" value="${escapeHtml(r)}" /></div>`;
         });
     }
+    html += `</div><div class="form-actions">
+        <button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar</button>
+    </div></form></div>`;
+    container.innerHTML = html;
 
-    const calendarEl=document.getElementById('calendar');
-    calendar=new FullCalendar.Calendar(calendarEl,{
-        initialView:'dayGridMonth', headerToolbar:false, height:'auto', locale:'pt-br',
-        dateClick:handleDateClick,
-        dayCellDidMount:function(info){
-            const dateStr=info.dateStr;
-            const dayNumber=info.el.querySelector('.fc-daygrid-day-number');
-            if(isPastDate(dateStr)){ info.el.classList.add('fc-day-past'); }
-            if(isDateBlocked(dateStr)){ info.el.classList.add('fc-day-blocked'); }
-            if(isHoliday(dateStr) && dayNumber && !dayNumber.querySelector('.holiday-badge')){
-                const badge=document.createElement('span'); badge.className='holiday-badge'; badge.textContent='🎉'; badge.style.cssText='margin-left:4px;font-size:0.7rem;'; dayNumber.appendChild(badge);
+    document.getElementById('rules-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const inputs = document.querySelectorAll('.rule-input');
+        rules = [];
+        inputs.forEach(inp => { if (inp.value.trim()) rules.push(inp.value.trim()); });
+
+        saveData();
+        updateRulesDisplay();
+        resetOwnerContent();
+        showNotification('Regras atualizadas!', 'success');
+    });
+}
+
+// ================================================================
+//  EDIÇÃO DE GALERIA
+// ================================================================
+function showEditGallery() {
+    const container = document.getElementById('owner-content');
+    container.innerHTML = `
+        <div class="owner-form">
+            <h3>Editar Galeria</h3>
+            <form id="gallery-form">
+                <div class="form-row">
+                    <div class="form-group-owner">
+                        <label>URL da mídia</label>
+                        <input type="text" id="media-url" placeholder="https://..." />
+                    </div>
+                    <div class="form-group-owner">
+                        <label>Tipo</label>
+                        <select id="media-type">
+                            <option value="image">Imagem</option>
+                            <option value="video">Vídeo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Adicionar</button>
+                </div>
+            </form>
+            <hr style="margin:20px 0;border-color:#e2e8f0;" />
+            <div id="gallery-items-list" style="display:flex;flex-wrap:wrap;gap:12px;"></div>
+            <div class="form-actions" style="margin-top:12px;">
+                <button type="button" class="btn btn-cancel" onclick="resetOwnerContent()">Fechar</button>
+            </div>
+        </div>
+    `;
+
+    function renderGalleryItems() {
+        const list = document.getElementById('gallery-items-list');
+        if (!list) return;
+        if (!galleryItems || galleryItems.length === 0) {
+            list.innerHTML = '<p style="color:#94a3b8;">Nenhum item na galeria.</p>';
+            return;
+        }
+        list.innerHTML = galleryItems.map((item, idx) => `
+            <div style="background:#f1f5f9;border-radius:12px;padding:8px;display:flex;align-items:center;gap:8px;">
+                ${item.type === 'image' ? '<i class="fas fa-image"></i>' : '<i class="fas fa-video"></i>'}
+                <span style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.85rem;">${escapeHtml(item.url)}</span>
+                <button class="btn btn-cancel" style="padding:4px 10px;" onclick="removeGalleryItem(${idx})"><i class="fas fa-trash"></i></button>
+            </div>
+        `).join('');
+    }
+    renderGalleryItems();
+
+    document.getElementById('gallery-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const url = document.getElementById('media-url').value.trim();
+        const type = document.getElementById('media-type').value;
+        if (!url) return;
+
+        galleryItems.push({ type, url });
+        saveData();
+        renderGalleryItems();
+        buildGallery();
+        document.getElementById('media-url').value = '';
+        showNotification('Mídia adicionada!', 'success');
+    });
+
+    window.removeGalleryItem = function(idx) {
+        if (!confirm('Remover este item?')) return;
+        galleryItems.splice(idx, 1);
+        saveData();
+        renderGalleryItems();
+        buildGallery();
+        showNotification('Item removido.', 'success');
+    };
+}
+
+// ================================================================
+//  UPDATE DISPLAYS
+// ================================================================
+function updateCostsDisplay() {
+    document.getElementById('cost-daily').textContent = formatCurrency(costs.daily);
+    document.getElementById('cost-holiday').textContent = formatCurrency(costs.holiday);
+    document.getElementById('cost-cleaning').textContent = formatCurrency(costs.cleaning);
+    document.getElementById('cost-service').textContent = formatCurrency(costs.service);
+}
+
+function updateRulesDisplay() {
+    const container = document.getElementById('rules-content-display');
+    if (!container) return;
+    if (!rules || rules.length === 0) {
+        container.innerHTML = '<p style="color:#94a3b8;">Nenhuma regra definida.</p>';
+        return;
+    }
+    container.innerHTML = '<ul>' + rules.map(r => `<li>${escapeHtml(r)}</li>`).join('') + '</ul>';
+}
+
+// ================================================================
+//  NOTIFICAÇÕES
+// ================================================================
+function showNotification(msg, type) {
+    const el = document.getElementById('notification');
+    document.getElementById('notif-text').textContent = msg;
+    el.className = 'notification ' + type;
+    el.style.display = 'flex';
+    clearTimeout(el._timeout);
+    el._timeout = setTimeout(() => el.style.display = 'none', 4000);
+}
+
+// ================================================================
+//  RESERVAR (MODAL)
+// ================================================================
+function openBookingModal() {
+    if (!checkinDate || !checkoutDate) {
+        showNotification('Selecione entrada e saída primeiro.', 'error');
+        return;
+    }
+    if (hasBlockedInRange(checkinDate, checkoutDate)) {
+        showNotification('Período indisponível. Refaça a seleção.', 'error');
+        checkinDate = null;
+        checkoutDate = null;
+        updateCalendarEvents();
+        updateSummary();
+        return;
+    }
+    document.getElementById('confirmation-modal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('confirmation-modal').style.display = 'none';
+}
+
+function submitBooking(e) {
+    e.preventDefault();
+
+    const name = document.getElementById('guest-name').value.trim();
+    const email = document.getElementById('guest-email').value.trim();
+    const phone = document.getElementById('guest-phone').value.trim();
+    const id = document.getElementById('guest-id').value.trim();
+
+    if (!name || !email || !phone || !id) {
+        showNotification('Preencha todos os campos.', 'error');
+        return;
+    }
+
+    const d1 = parseDate(checkinDate);
+    const d2 = parseDate(checkoutDate);
+    if (!d1 || !d2) return;
+
+    const dates = [];
+    let current = new Date(d1);
+    while (current < d2) {
+        const y = current.getFullYear();
+        const m = String(current.getMonth() + 1).padStart(2,'0');
+        const d = String(current.getDate()).padStart(2,'0');
+        dates.push(`${y}-${m}-${d}`);
+        current.setDate(current.getDate() + 1);
+    }
+
+    const result = calculateTotalPrice(dates);
+
+    const newBooking = {
+        id: generateId(),
+        guestName: name,
+        guestEmail: email,
+        guestPhone: phone,
+        guestId: id,
+        dates: dates,
+        total: result.total,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+    };
+
+    bookings.push(newBooking);
+    saveData();
+    closeModal();
+    document.getElementById('booking-form').reset();
+    checkinDate = null;
+    checkoutDate = null;
+    updateCalendarEvents();
+    updateSummary();
+    showNotification(`Reserva solicitada, ${name}! Aguarde confirmação.`, 'success');
+    renderBookings();
+}
+
+// ================================================================
+//  INICIALIZAÇÃO
+// ================================================================
+document.addEventListener('DOMContentLoaded', function() {
+    // Carregar dados
+    loadData();
+
+    // Atualizar displays
+    updateCostsDisplay();
+    updateRulesDisplay();
+
+    // Inicializar calendário
+    const calendarEl = document.getElementById('calendar');
+
+    calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: false,
+        height: 'auto',
+        locale: 'pt-br',
+        dateClick: handleDateClick,
+        dayCellDidMount: function(info) {
+            const dateStr = info.dateStr;
+            const dayNumber = info.el.querySelector('.fc-daygrid-day-number');
+            
+            if (isPastDate(dateStr)) {
+                info.el.classList.add('fc-day-past');
+                info.el.style.cursor = 'not-allowed';
+                info.el.style.opacity = '0.5';
             }
-            // 🌤️ CLIMA REAL
-            if(dayNumber && !dayNumber.querySelector('.weather-icon')){
-                const weatherSpan=document.createElement('span'); weatherSpan.className='weather-icon'; weatherSpan.style.cssText='font-size:0.7rem;margin-left:4px;';
-                // Mostra fallback imediato
-                const fallback = ['☀️','⛅','🌤️','☁️','🌧️'];
-                const hash = dateStr.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-                weatherSpan.textContent = fallback[hash % fallback.length];
+            
+            if (isDateBlocked(dateStr)) {
+                info.el.classList.add('fc-day-blocked');
+                info.el.style.cursor = 'not-allowed';
+                info.el.style.opacity = '0.6';
+            }
+            
+            if (isHoliday(dateStr)) {
+                info.el.style.backgroundColor = 'rgba(220, 38, 38, 0.08)';
+                if (dayNumber && !dayNumber.querySelector('.holiday-badge')) {
+                    const badge = document.createElement('span');
+                    badge.className = 'holiday-badge';
+                    badge.textContent = '🎉';
+                    badge.style.cssText = 'margin-left:4px;font-size:0.7rem;';
+                    dayNumber.appendChild(badge);
+                }
+            }
+
+            if (dayNumber && !dayNumber.querySelector('.weather-icon')) {
+                const weatherIcon = getWeatherIcon();
+                const weatherSpan = document.createElement('span');
+                weatherSpan.className = 'weather-icon';
+                weatherSpan.textContent = weatherIcon;
+                weatherSpan.style.cssText = 'font-size:0.7rem;margin-left:4px;';
                 dayNumber.appendChild(weatherSpan);
-                // Busca clima real em background
-                fetchRealWeather(dateStr).then(realIcon => {
-                    if (realIcon && weatherSpan.parentNode) {
-                        weatherSpan.textContent = realIcon;
-                    }
-                });
             }
         },
-        datesSet:function(info){ updateMonthDisplay(info.view.currentStart); updateCalendarEvents(); }
-    });
-    calendar.render(); updateMonthDisplay(calendar.getDate());
-
-    buildGallery(); renderBookings(); updateSummary();
-
-    // Event listeners
-    document.getElementById('prev-month').addEventListener('click',()=>calendar.prev());
-    document.getElementById('next-month').addEventListener('click',()=>calendar.next());
-    document.getElementById('today').addEventListener('click',()=>calendar.today());
-    document.getElementById('btn-clear').addEventListener('click',function(){
-        if((checkinDate||checkoutDate) && !confirm('Limpar seleção?')) return;
-        checkinDate=null; checkoutDate=null; updateCalendarEvents(); updateSummary(); showNotification('Seleção limpa','success');
-    });
-    document.getElementById('btn-owner-login').addEventListener('click',handleOwnerLogin);
-    document.getElementById('btn-owner-logout').addEventListener('click',handleOwnerLogout);
-    document.getElementById('btn-register').addEventListener('click',handleRegister);
-    document.getElementById('owner-email').addEventListener('keydown',(e)=>{ if(e.key==='Enter') handleOwnerLogin(); });
-    document.getElementById('owner-password').addEventListener('keydown',(e)=>{ if(e.key==='Enter') handleOwnerLogin(); });
-    document.getElementById('btn-book').addEventListener('click',openBookingModal);
-    document.getElementById('booking-form').addEventListener('submit',submitBooking);
-    document.getElementById('modal-cancel').addEventListener('click',closeModal);
-    document.getElementById('btn-edit-costs').addEventListener('click',showEditCosts);
-    document.getElementById('btn-manage-rules').addEventListener('click',showEditRules);
-    document.getElementById('btn-manage-gallery').addEventListener('click',showEditGallery);
-    document.getElementById('btn-change-password').addEventListener('click',handleChangePassword);
-    document.getElementById('gallery-prev').addEventListener('click',()=>goToSlide(slideIndex-1));
-    document.getElementById('gallery-next').addEventListener('click',()=>goToSlide(slideIndex+1));
-    document.getElementById('confirmation-modal').addEventListener('click',(e)=>{ if(e.target===e.currentTarget) closeModal(); });
-    document.getElementById('notif-close').addEventListener('click',()=>document.getElementById('notification').style.display='none');
-    document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeModal(); });
-
-    // Máscaras
-    const phoneInput=document.getElementById('guest-phone');
-    phoneInput.addEventListener('input', function(){
-        let v=this.value.replace(/\D/g,''); if(v.length>11) v=v.slice(0,11);
-        if(v.length>6) this.value=`(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
-        else if(v.length>2) this.value=`(${v.slice(0,2)}) ${v.slice(2)}`;
-        else this.value=v;
-    });
-    const idInput=document.getElementById('guest-id');
-    idInput.addEventListener('input', function(){
-        let v=this.value.replace(/\D/g,''); if(v.length>11) v=v.slice(0,11);
-        if(v.length>9) this.value=`${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6,9)}-${v.slice(9)}`;
-        else if(v.length>6) this.value=`${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6)}`;
-        else if(v.length>3) this.value=`${v.slice(0,3)}.${v.slice(3)}`;
-        else this.value=v;
+        datesSet: function(info) {
+            updateMonthDisplay(info.view.currentStart);
+            updateCalendarEvents();
+        }
     });
 
-    console.log('✅ V2 com clima real carregado - Chave HG: fe343c06');
+    calendar.render();
+    updateMonthDisplay(calendar.getDate());
+
+    // Galeria
+    buildGallery();
+
+    // Reservas
+    renderBookings();
+    updateSummary();
+
+    // Event Listeners
+    document.getElementById('prev-month').addEventListener('click', () => calendar.prev());
+    document.getElementById('next-month').addEventListener('click', () => calendar.next());
+    document.getElementById('today').addEventListener('click', () => calendar.today());
+    document.getElementById('btn-clear').addEventListener('click', function() {
+        checkinDate = null;
+        checkoutDate = null;
+        updateCalendarEvents();
+        updateSummary();
+        showNotification('Seleção limpa.', 'success');
+    });
+
+    document.getElementById('btn-owner-login').addEventListener('click', handleOwnerLogin);
+    document.getElementById('btn-owner-logout').addEventListener('click', handleOwnerLogout);
+    document.getElementById('btn-reset-password').addEventListener('click', resetPassword);
+    document.getElementById('owner-password').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleOwnerLogin();
+    });
+
+    document.getElementById('btn-book').addEventListener('click', openBookingModal);
+    document.getElementById('booking-form').addEventListener('submit', submitBooking);
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+
+    document.getElementById('btn-edit-costs').addEventListener('click', showEditCosts);
+    document.getElementById('btn-manage-rules').addEventListener('click', showEditRules);
+    document.getElementById('btn-manage-gallery').addEventListener('click', showEditGallery);
+
+    document.getElementById('gallery-prev').addEventListener('click', () => goToSlide(slideIndex - 1));
+    document.getElementById('gallery-next').addEventListener('click', () => goToSlide(slideIndex + 1));
+
+    document.getElementById('confirmation-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    document.getElementById('notif-close').addEventListener('click', function() {
+        document.getElementById('notification').style.display = 'none';
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
+
+    console.log('✅ Sistema funcionando OFFLINE!');
+    console.log('🔑 Senha: 1234');
 });
 </script>
 </body>
